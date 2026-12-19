@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Join the directory — OpenAgentic Device Directory</title>
+  <meta name="description" content="How any device site asks to join the Open Agentic Device Directory: publish an agent-manifest, expose quote_lease, then paste your URL in the hub.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0e12'/%3E%3Cpath d='M8 20l4-8 4 5 4-9 4 12' stroke='%23a3e635' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="shared/oaw-ui.css">
+  <link rel="stylesheet" href="shared/device-ui.css">
+  <style>
+    .prose { max-width: 760px; margin: 0 auto; padding: 28px 20px 48px; display: grid; gap: 16px; }
+    .prose h1 { font-size: 28px; letter-spacing: -.03em; margin: 8px 0 0; }
+    .prose h2 { font-size: 16px; margin: 22px 0 0; color: var(--dev-lime); letter-spacing: .04em; text-transform: uppercase; }
+    .prose p, .prose li { color: var(--dev-ink); line-height: 1.6; font-size: 15px; }
+    .prose ol, .prose ul { padding-left: 1.2em; display: grid; gap: 8px; }
+    .prose pre {
+      background: #0d1319; border: 1px solid var(--dev-line); border-radius: 10px;
+      padding: 14px 16px; overflow: auto; font-size: 12.5px; line-height: 1.5;
+      font-family: var(--dev-mono); color: #d1e7dd;
+    }
+    .prose code { font-family: var(--dev-mono); font-size: 13px; color: var(--dev-lime); }
+    .prose a { color: var(--dev-lime); }
+    .step-n {
+      display: inline-flex; width: 26px; height: 26px; border-radius: 50%;
+      background: var(--dev-lime); color: var(--dev-lime-ink); font-weight: 800;
+      align-items: center; justify-content: center; font-size: 13px; margin-right: 8px;
+    }
+    .flow {
+      display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      margin: 12px 0;
+    }
+    .flow .node {
+      background: var(--dev-panel-2); border: 1px solid var(--dev-line);
+      border-radius: 10px; padding: 12px; font-size: 13px; text-align: center;
+    }
+    .flow .node strong { display: block; color: var(--dev-lime); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+    .cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <h1>Join the directory</h1>
+        <p class="sub">How a device site asks to join via the agentic web</p>
+      </div>
+    </div>
+    <div class="actions">
+      <a class="oaw-btn" href="./">Back to hub</a>
+      <a class="oaw-btn primary" href="./#directory">Add me in the hub</a>
+    </div>
+  </header>
+
+  <div class="prose">
+    <p class="qkicker">Agentic web · plug-in contract</p>
+    <h1>Any site can join — no central registry, no backend</h1>
+    <p>
+      The hub does not know about your device in advance. You <strong>publish</strong> what you are
+      on your own origin; the hub <strong>discovers</strong> you by fetching your public manifest,
+      validates the contract, then quotes you like any other subscriber. Leaving is just removing
+      your URL from the hub's list (or never being added).
+    </p>
+
+    <div class="flow">
+      <div class="node"><strong>1 · You publish</strong>agent-manifest.json + network on your origin</div>
+      <div class="node"><strong>2 · You expose</strong>device.lease + quote_lease / book tools</div>
+      <div class="node"><strong>3 · Visitor pastes</strong>your URL in the hub Directory</div>
+      <div class="node"><strong>4 · Hub validates</strong>manifest, capability, CORS, RPC</div>
+      <div class="node"><strong>5 · Quotes flow</strong>postMessage RPC, your approval on writes</div>
+    </div>
+
+    <h2><span class="step-n">1</span>Publish an agent manifest</h2>
+    <p>
+      Serve <code>/agent-manifest.json</code> (and ideally
+      <code>/.well-known/agent-manifest.json</code>) with CORS <code>*</code>.
+      Minimum shape:
+    </p>
+<pre>{
+  "name": "My Robot Yard",
+  "version": "1.0.0",
+  "description": "Fleet of outdoor patrol robots…",
+  "endpoint": "https://devices.example/",
+  "networks": [{
+    "name": "yard_lease",
+    "front_man": "steward",
+    "hocon": "yard_lease.network.json"
+  }],
+  "default_network": "yard_lease",
+  "capabilities": ["device.lease", "patrol", "move"],
+  "agents": [{ "name": "steward", "role": "RFQ → Lease quote" }],
+  "tools": [
+    { "name": "get_device_state", "effect": "read", "requires_approval": false, "rpc_callable": true },
+    { "name": "quote_lease", "effect": "read", "requires_approval": false, "rpc_callable": true },
+    { "name": "hold_lease", "effect": "write", "requires_approval": true, "rpc_callable": true },
+    { "name": "confirm_lease", "effect": "irreversible", "requires_approval": true, "rpc_callable": true }
+  ],
+  "rpc": {
+    "transport": "window.postMessage",
+    "request": "OAW_RPC_REQUEST",
+    "response": "OAW_RPC_RESPONSE",
+    "event": "OAW_RPC_EVENT",
+    "methods": ["ping", "manifest", "getState", "run", "callTool"],
+    "trusted_origins": ["https://isgudtek.github.io"]
+  },
+  "window_api": "window.OpenAgenticWeb",
+  "peer_policy": { "mode": "open", "inbound": "postMessage RPC with origin checks" }
+}</pre>
+    <p>
+      <code>capabilities</code> MUST include <code>device.lease</code>. Extra tags
+      (<code>patrol</code>, <code>heat</code>, <code>lock</code>…) come from the closed vocab so the
+      hub can shortlist you. Every <code>write</code> / <code>irreversible</code> tool MUST set
+      <code>requires_approval: true</code>.
+    </p>
+
+    <h2><span class="step-n">2</span>Ship the network + runtime</h2>
+    <p>
+      Host the agent network JSON (instructions + output schemas) and wire
+      <code>window.OpenAgenticWeb</code> with <code>serveRpc</code> from
+      <code>shared/oaw-core.js</code> — same pattern as
+      <a href="../gate-lock/">Gate Lock</a> (HTTP sample) or
+      <a href="../lab-oven/">Lab Oven</a> (static). Reply to <code>ping</code>,
+      <code>manifest</code>, <code>getState</code>, <code>run</code>, <code>callTool</code>.
+    </p>
+    <p>
+      On <code>callTool</code>, return a dual shape the hub understands:
+    </p>
+<pre>callTool: async ({ tool, args }, ctx) => {
+  const r = await runtime.callTool(String(tool), args || {}, ctx);
+  return { ...r, ok: r?.status === "succeeded" };
+}</pre>
+
+    <h2><span class="step-n">3</span>Ask to join from the hub</h2>
+    <p>
+      Open the <a href="./">Directory</a>, paste your site URL under
+      <strong>Add device</strong>, press <strong>Add device</strong>. The hub will:
+    </p>
+    <ol>
+      <li>Ask your consent to fetch your public manifest (origin allowlist).</li>
+      <li>GET <code>&lt;your-origin&gt;/agent-manifest.json</code>.</li>
+      <li>Run conformance checks (name, networks, tools, effects, RPC protocol…).</li>
+      <li>Require <code>device.lease</code> in <code>capabilities</code>.</li>
+      <li>Show you in the directory with a green status dot.</li>
+    </ol>
+    <p>
+      Alternatively, add your base URL to <code>device-hub/devices.json</code> and rebuild —
+      same validation path, just pre-registered.
+    </p>
+
+    <h2><span class="step-n">4</span>What happens at quote time</h2>
+    <ol>
+      <li>Visitor's agent writes a lease RFQ (capability, zone, window, budget).</li>
+      <li><code>discovery_agent</code> shortlists ≤4 subscribers that publish <code>device.lease</code>.</li>
+      <li>Hub opens your site in a split-view pane (RPC needs a live window).</li>
+      <li>Hub calls <code>quote_lease</code> with <code>log: false</code> — you price, you do <em>not</em> write a board card.</li>
+      <li>Visitor chooses; hub may counter within budget (max 3 rounds).</li>
+      <li><code>confirm_lease</code> hits <strong>your</strong> irreversible approval dialog on <strong>your</strong> origin.</li>
+    </ol>
+
+    <h2><span class="step-n">5</span>Safety envelope is law</h2>
+    <p>
+      Put hard limits in your unit data (<code>max_temp_c</code>, <code>geofence</code>,
+      <code>interlock</code>…) and clamp in pure code before any actuation. The model proposes;
+      your envelope decides. See <code>shared/device-data.js</code> → <code>clampEnvelope</code>.
+    </p>
+
+    <h2>Live example</h2>
+    <p>
+      <a href="../gate-lock/">Main Gate Lock</a> is the external plug-in sample: same contract,
+      inventory over HTTP from a swappable API. Copy its folder structure and swap the data source.
+    </p>
+
+    <div class="cta">
+      <a class="oaw-btn primary" href="./">Open the Directory →</a>
+      <a class="oaw-btn" href="../gate-lock/">See Gate Lock sample</a>
+      <a class="oaw-btn" href="https://github.com/isgudtek/open-agentic-devices" target="_blank" rel="noopener">Source on GitHub</a>
+    </div>
+  </div>
+</body>
+</html>

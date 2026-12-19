@@ -129,6 +129,7 @@ const landing = `<!doctype html>
       <a class="card" href="floorbot/"><span class="tag">Device</span><strong>FloorBot 3</strong>Autonomous scrubber · clean · Atrium · 1.2 m/s speed envelope · static data source.</a>
       <a class="card op" href="northwing-ops/"><span class="tag">Operator</span><strong>Northwing Ops</strong>Service provider controlling 4 units (lock, sense, clean, lift) across Lobby, Lab 2, Atrium, Bay 3.</a>
       <a class="card sample" href="gate-lock/"><span class="tag">Sample</span><strong>Main Gate Lock</strong>External plug-in demo: same contract, inventory fetched over HTTP from a swappable data source.</a>
+      <a class="card" href="device-hub/join.html"><span class="tag">Guide</span><strong>How to join</strong>Publish a manifest, expose quote_lease, paste your URL in the hub — any site can subscribe.</a>
     </div>
     <nav class="links" aria-label="Project links">
       <a href="https://github.com/isgudtek/open-agentic-devices" target="_blank" rel="noopener">Source code on GitHub</a>

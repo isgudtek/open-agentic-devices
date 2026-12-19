@@ -2,9 +2,9 @@
  * OpenAgentic Device Directory (lease hub) — flagship UX screen.
  * intake_agent -> discovery_agent -> planner_agent, driving device/operator sites over postMessage RPC.
  */
-import { AgentRuntime, RpcClient, serveRpc, exposeGlobal, fetchJson, validateManifest, OawError, uid } from "./shared/oaw-core.js?v=da7325ed35";
-import { h, $, money, createStream, createApproval, createConsent, createSettings, createStatusPill, createInspector } from "./shared/oaw-ui.js?v=da7325ed35";
-import * as H from "./shared/device-logic.js?v=da7325ed35";
+import { AgentRuntime, RpcClient, serveRpc, exposeGlobal, fetchJson, validateManifest, OawError, uid } from "./shared/oaw-core.js?v=fdcec29dac";
+import { h, $, money, createStream, createApproval, createConsent, createSettings, createStatusPill, createInspector } from "./shared/oaw-ui.js?v=fdcec29dac";
+import * as H from "./shared/device-logic.js?v=fdcec29dac";
 
 const BUILD = document.querySelector('meta[name="oaw-build"]')?.content || "dev";
 const manifest = await (await fetch("./agent-manifest.json", { cache: "no-store" })).json();
@@ -109,19 +109,15 @@ async function peer(url) {
 }
 function onRemote(ev, key) {
   if (ev.state === "pending") {
-    stream.note({ agent: host(key), text: `approve or reject "${ev.tool}" on ${shortName(key)}` });
+    stream.add({ type: "note", agent: host(key), text: `approve or reject "${ev.tool}" on ${shortName(key)}` });
   }
 }
 async function contact(origin, purpose) {
-  if (contacted.has(origin)) return;
-  const okc = await consent.ask({
-    title: "Allow this device site?",
-    body: `${host(origin)} wants to exchange agent messages with this directory.\n\n${purpose}`,
-    allow: "Allow once",
-    deny: "Not now",
-  });
-  if (!okc) throw new OawError("CONSENT", `Visitor declined contact with ${host(origin)}.`);
-  contacted.add(origin);
+  if (origin === location.origin || contacted.has(origin)) return;
+  const d = await consent({ origin, purpose });
+  runtime.emit({ type: "consent", origin, decision: d ? (d === "session" ? "allowed for session" : "allowed once") : "denied" });
+  if (!d) throw new OawError("CONSENT", `Visitor declined contact with ${host(origin)}.`);
+  if (d === "session") contacted.add(origin);
 }
 
 /* ------------------------------------------------------------- discovery */
@@ -156,6 +152,11 @@ async function discoverOne(url) {
 /* --------------------------------------------------------------- agentImpl */
 
 const agentImpl = {
+  intake_agent: {
+    prompt: ({ request }) => `Lease request:\n${request}`,
+    deterministic: (input) => H.intakeDeterministic(input),
+    normalize: (out, input) => H.normalizeRfq(out, input),
+  },
   discovery_agent: {
     deterministic: (input) => H.discoveryDeterministic(input),
     prompt: ({ rfq, devices }) => `RFQ: ${JSON.stringify(rfq)}\nRegistered subscribers: ${JSON.stringify(devices)}`,
@@ -165,6 +166,16 @@ const agentImpl = {
     prompt: ({ rfq, quote, round, history }) => `Round ${round} of ${H.MAX_ROUNDS}.\nRFQ: ${JSON.stringify(rfq)}\nSubscriber's current quote: ${JSON.stringify(quote)}\nHistory: ${JSON.stringify(history)}`,
   },
 };
+
+
+/** Unwrap peer callTool responses: dual {ok,status,result} or hotel {status,result}. */
+function peerResult(r, what) {
+  if (!r || typeof r !== "object") throw new OawError("RPC", `${what}: empty response`);
+  if (r.ok === false || r.status === "failed" || r.status === "declined" || r.status === "rejected") {
+    throw new OawError(r.code || "PEER_TOOL", `${what}: ${r.error || r.status || "failed"}`);
+  }
+  return r.result !== undefined ? r.result : r;
+}
 
 /* ----------------------------------------------------------------- tools */
 
@@ -192,8 +203,7 @@ const tools = {
     async handler({ device_url, rfq }) {
       const c = await peer(device_url);
       const r = await c.call("callTool", { tool: "quote_lease", args: { rfq, log: false, caller_agent: "planner_agent" } });
-      if (!r?.ok) throw new OawError("QUOTE", r?.error || `No quote from ${shortName(device_url)}.`);
-      return r.result;
+      return peerResult(r, `Quote from ${shortName(device_url)}`);
     },
   },
   send_counter_offer: {
@@ -213,8 +223,7 @@ const tools = {
     async handler({ device_url, quote_id, counter_price, message }) {
       const c = await peer(device_url);
       const r = await c.call("callTool", { tool: "negotiate_lease", args: { quote_id, counter_price, message } });
-      if (!r?.ok) throw new OawError("NEGOTIATE", r?.error || "Negotiation failed.");
-      return r.result;
+      return peerResult(r, "Negotiation");
     },
   },
   confirm_lease: {
@@ -253,8 +262,8 @@ const tools = {
     async handler({ device_url, quote_id, total }) {
       const c = await peer(device_url);
       const r = await c.call("callTool", { tool: "confirm_lease", args: { quote_id, total } });
-      if (!r?.ok) throw new OawError("CONFIRM", r?.error || "Confirmation failed.");
-      const o = { ...r.result, quote_id, device_url, device: deal?.quote?.device || host(device_url), placed: new Date().toISOString() };
+      const result = peerResult(r, "Confirm lease");
+      const o = { ...result, quote_id, device_url, device: deal?.quote?.device || host(device_url), placed: new Date().toISOString() };
       orders = [o, ...orders].slice(0, 40);
       localStorage.setItem(ORDERS_KEY, JSON.stringify(orders));
       drawOrders();
@@ -279,6 +288,8 @@ const runtime = new AgentRuntime({
   settingsKey: "devices.hub.oaw.settings.v1",
   approve,
 });
+
+runtime.on((e) => stream.add(e));
 
 /* --------------------------------------------------------------- UI: steps */
 
@@ -460,9 +471,9 @@ async function act(fn) {
   busy = true;
   try {
     const r = await fn();
-    stream.note({ agent: "hub", text: typeof r === "string" ? r : JSON.stringify(r)?.slice(0, 160) });
+    stream.add({ type: "note", agent: "hub", text: typeof r === "string" ? r : JSON.stringify(r)?.slice(0, 160) });
   } catch (e) {
-    stream.note({ agent: "hub", text: `✗ ${e.message}`, cls: "bad" });
+    stream.add({ type: "error", text: `${e.message}` });
     if (deal) deal.error = e.message;
     drawDeal();
   } finally {
@@ -475,9 +486,19 @@ async function act(fn) {
 async function runSearch(prompt) {
   if (busy) throw new OawError("BUSY", "A search is already running.");
   deal = { prompt, steps: {}, history: [], rfq: null, quotes: [], choice: null, quote: null, result: null, error: null };
+  runtime.emit({ type: "run_start", prompt });
   drawDeal();
   drawSteps();
-  const ok = (r, label) => { if (!r) throw new OawError("EMPTY", `${label} returned nothing.`); stream.note({ agent: "hub", text: `${label} ✓` }); return r; };
+  const ok = (r, label) => {
+    if (!r) throw new OawError("EMPTY", `${label} returned nothing.`);
+    // Unwrap runtime.callTool envelope {status, requestId, result} like the hotel hub.
+    if (r.status === "failed" || r.status === "declined" || r.status === "rejected") {
+      throw new OawError(r.code || "TOOL_FAILED", `${label}: ${r.error || r.status}`);
+    }
+    const payload = r.status === "succeeded" ? r.result : r;
+    stream.add({ type: "note", agent: "hub", text: `${label} ✓` });
+    return payload;
+  };
   try {
     step("Intake", "active");
     // Prefer form fields when present (structured entry), else parse free text.
@@ -494,11 +515,11 @@ async function runSearch(prompt) {
         duration_hours: ws && we ? H.hoursBetween(ws, we) : 2,
         qty: 1, max_budget: budget, currency: "USD", prefs: [],
       }, { request: prompt });
-      stream.note({ agent: "intake_agent", text: `RFQ from form: ${rfq.capability || "any"} · ${rfq.window_start} → ${rfq.window_end}` });
+      stream.add({ type: "note", agent: "intake_agent", text: `RFQ from form: ${rfq.capability || "any"} · ${rfq.window_start} → ${rfq.window_end}` });
     } else {
       const pick = await runtime.runAgent("intake_agent", { request: prompt }, {});
       rfq = H.normalizeRfq(pick, { request: prompt });
-      stream.note({ agent: "intake_agent", text: `RFQ: ${rfq.capability || "any"} · ${rfq.window_start || "—"} → ${rfq.window_end || "—"}` });
+      stream.add({ type: "note", agent: "intake_agent", text: `RFQ: ${rfq.capability || "any"} · ${rfq.window_start || "—"} → ${rfq.window_end || "—"}` });
     }
     deal.rfq = rfq;
     step("Intake", "done");
@@ -583,6 +604,7 @@ async function runSearch(prompt) {
 
     step("Approve", "active");
     drawDeal();
+    runtime.emit({ type: "run_end", ok: true, summary: `Ready to approve ${deal.quote?.device || "lease"} at ${money(deal.quote?.total)}` });
     return deal;
   } catch (e) {
     if (deal) {
@@ -591,7 +613,7 @@ async function runSearch(prompt) {
     }
     drawSteps();
     drawDeal();
-    stream.note({ agent: "hub", text: `✗ ${e.message}`, cls: "bad" });
+    stream.add({ type: "error", text: `${e.message}` });
     throw e;
   }
 }
@@ -636,54 +658,51 @@ $("#addDevice").addEventListener("submit", async (e) => {
 /* ------------------------------------------------------------------ boot */
 
 createStatusPill($("#pill"), runtime);
-createSettings({ runtime, onSaved: () => { /* pill updates via runtime events */ } });
-createInspector({ getEntries: () => runtime.entries?.() || [] });
-$("#manifestBtn").addEventListener("click", () => {
-  const checks = validateManifest(manifest, network);
-  stream.note({
-    agent: "manifest",
-    text: checks.map((c) => `${c.ok ? "✓" : "✗"} ${c.check}`).join(" · "),
-  });
+const settings = createSettings({ runtime });
+$("#settingsBtn").addEventListener("click", () => settings.open());
+const inspector = createInspector({
+  getEntries: () => [
+    { label: "This hub", url: new URL("agent-manifest.json", location.href).href, manifest, network, cors: "*" },
+    ...[...discovered.values()].map((d) => ({ label: d.name || host(d.url), url: `${d.url}/agent-manifest.json`, manifest: d.manifest, network: d.network, cors: d.cors || "*", error: d.error })),
+  ],
 });
+$("#manifestBtn").addEventListener("click", () => inspector.open());
 
-// Warm discovery so the directory is populated on load.
-for (const url of registry) discoverOne(url).catch(() => {});
-drawDirectory();
-drawOrders();
-drawDeal();
-drawSteps();
+/* ------------------------------------------------------- interoperability */
 
-/* --------------------------------------------------------------- RPC host */
+function getState() {
+  return {
+    site: "device-hub",
+    busy,
+    provider: runtime.describeProvider(),
+    devices: registry.map((u) => {
+      const d = discovered.get(trimUrl(u));
+      return { url: u, name: d?.name, ok: d?.ok ?? null, error: d?.error || null };
+    }),
+    deal: deal && {
+      prompt: deal.prompt,
+      steps: deal.steps,
+      rfq: deal.rfq,
+      choice: deal.choice,
+      quote: deal.quote,
+      quotes: deal.quotes.map((q) => ({ url: q.url, name: q.name, quote: q.quote, error: q.error })),
+      history: deal.history,
+      result: deal.result,
+      error: deal.error,
+    },
+    leases: orders.map((o) => ({ ...o })),
+    stats: { ...runtime.stats },
+  };
+}
 
 serveRpc({
   runtime,
-  trustedOrigins: [],
-  consent,
+  trustedOrigins: manifest.rpc?.trusted_origins || [],
+  consent: (r) => consent({ ...r, direction: "inbound" }),
   methods: {
-    ping: () => ({ ok: true, site: "device-hub" }),
+    ping: () => ({ site: "device-hub", name: manifest.name, ready: true, provider: runtime.describeProvider().label }),
     manifest: () => manifest,
-    getState: () => ({
-      site: "device-hub",
-      busy,
-      provider: runtime.describeProvider(),
-      devices: registry.map((u) => {
-        const d = discovered.get(trimUrl(u));
-        return { url: u, name: d?.name, ok: d?.ok ?? null, error: d?.error || null };
-      }),
-      deal: deal && {
-        prompt: deal.prompt,
-        steps: deal.steps,
-        rfq: deal.rfq,
-        choice: deal.choice,
-        quote: deal.quote,
-        quotes: deal.quotes.map((q) => ({ url: q.url, name: q.name, quote: q.quote, error: q.error })),
-        history: deal.history,
-        result: deal.result,
-        error: deal.error,
-      },
-      leases: orders.map((o) => ({ ...o })),
-      stats: { ...runtime.stats },
-    }),
+    getState: () => getState(),
     run: ({ prompt }) => runSearch(String(prompt || "")),
     callTool: ({ tool, args }, ctx) => runtime.callTool(String(tool), args || {}, ctx),
   },
@@ -691,13 +710,24 @@ serveRpc({
 
 exposeGlobal({
   manifest,
-  run: (prompt) => runSearch(String(prompt || "")),
+  run: (prompt) => runSearch(prompt),
   callTool: (name, args) => runtime.callTool(name, args, { origin: location.origin }),
-  getState: () => ({
-    site: "device-hub",
-    devices: registry.map((u) => ({ url: u, ok: discovered.get(trimUrl(u))?.ok ?? null })),
-    deal: deal && { rfq: deal.rfq, choice: deal.choice, quote: deal.quote, error: deal.error },
-    leases: orders,
-  }),
+  getState,
   extra: { discover: (url) => discoverOne(url), openSplit, closeSplit },
 });
+
+/* ----------------------------------------------------------------- boot */
+
+drawDeal();
+drawDirectory();
+drawOrders();
+drawSteps();
+await runtime.probeNano();
+stream.add({
+  type: "note",
+  text: `Build ${BUILD} · network "${network.metadata.name}" · ${runtime.describeProvider().label} · subscribers: ${registry.map((u) => host(u)).join(", ") || "none"}`,
+});
+if (skipped.length) {
+  stream.add({ type: "note", text: `Ignored saved localhost device(s) on this public page: ${skipped.join(", ")}` });
+}
+document.body.dataset.ready = "true";

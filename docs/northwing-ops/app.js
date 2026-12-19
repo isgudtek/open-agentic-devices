@@ -5,10 +5,10 @@
  * from the roster, clamps the request into that unit's envelope, and log:false never
  * touches the board.
  */
-import { AgentRuntime, serveRpc, exposeGlobal, OawError, uid } from "./shared/oaw-core.js?v=da7325ed35";
-import { h, $, money, createStream, createApproval, createConsent, createSettings, createStatusPill, createInspector } from "./shared/oaw-ui.js?v=da7325ed35";
-import { createDataSource } from "./shared/device-data.js?v=da7325ed35";
-import * as L from "./shared/device-logic.js?v=da7325ed35";
+import { AgentRuntime, serveRpc, exposeGlobal, OawError, uid } from "./shared/oaw-core.js?v=fdcec29dac";
+import { h, $, money, createStream, createApproval, createConsent, createSettings, createStatusPill, createInspector } from "./shared/oaw-ui.js?v=fdcec29dac";
+import { createDataSource } from "./shared/device-data.js?v=fdcec29dac";
+import * as L from "./shared/device-logic.js?v=fdcec29dac";
 
 const embedded = window.parent !== window || new URLSearchParams(location.search).has("embedded");
 document.body.classList.toggle("embedded", embedded);
@@ -790,7 +790,12 @@ serveRpc({
     manifest: () => manifest,
     getState: () => getState(),
     run: ({ prompt }, ctx) => designAndQuote({ request: String(prompt || "") }, { ...ctx, log: false }),
-    callTool: ({ tool, args }, ctx) => runtime.callTool(String(tool), args || {}, ctx),
+    callTool: async ({ tool, args }, ctx) => {
+      const r = await runtime.callTool(String(tool), args || {}, ctx);
+      const out = { ...r, ok: r?.status === "succeeded" };
+      if (!out.ok && !out.error) out.error = r?.status === "declined" ? "Declined on the device site." : `Tool ${tool} ${r?.status || "failed"}.`;
+      return out;
+    },
   },
 });
 

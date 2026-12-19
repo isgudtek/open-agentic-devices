@@ -8,10 +8,10 @@
  * createDataSource returns an HttpDataSource and units.json + rates.json arrive over
  * HTTP instead of being bundled under ./data/ — no code change either way.
  */
-import { AgentRuntime, serveRpc, exposeGlobal, OawError, uid } from "./shared/oaw-core.js?v=da7325ed35";
-import { h, $, money, createStream, createApproval, createConsent, createSettings, createStatusPill, createInspector } from "./shared/oaw-ui.js?v=da7325ed35";
-import { createDataSource, quoteLease, hoursBetween, clampEnvelope } from "./shared/device-data.js?v=da7325ed35";
-import { configureDevice, normalizeRfq, buildQuote, enforceRatePolicy, estimatorDeterministic, MAX_ROUNDS } from "./shared/device-logic.js?v=da7325ed35";
+import { AgentRuntime, serveRpc, exposeGlobal, OawError, uid } from "./shared/oaw-core.js?v=fdcec29dac";
+import { h, $, money, createStream, createApproval, createConsent, createSettings, createStatusPill, createInspector } from "./shared/oaw-ui.js?v=fdcec29dac";
+import { createDataSource, quoteLease, hoursBetween, clampEnvelope } from "./shared/device-data.js?v=fdcec29dac";
+import { configureDevice, normalizeRfq, buildQuote, enforceRatePolicy, estimatorDeterministic, MAX_ROUNDS } from "./shared/device-logic.js?v=fdcec29dac";
 
 const embedded = window.parent !== window || new URLSearchParams(location.search).has("embedded");
 document.body.classList.toggle("embedded", embedded);

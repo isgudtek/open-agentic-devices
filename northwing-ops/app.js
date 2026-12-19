@@ -790,7 +790,12 @@ serveRpc({
     manifest: () => manifest,
     getState: () => getState(),
     run: ({ prompt }, ctx) => designAndQuote({ request: String(prompt || "") }, { ...ctx, log: false }),
-    callTool: ({ tool, args }, ctx) => runtime.callTool(String(tool), args || {}, ctx),
+    callTool: async ({ tool, args }, ctx) => {
+      const r = await runtime.callTool(String(tool), args || {}, ctx);
+      const out = { ...r, ok: r?.status === "succeeded" };
+      if (!out.ok && !out.error) out.error = r?.status === "declined" ? "Declined on the device site." : `Tool ${tool} ${r?.status || "failed"}.`;
+      return out;
+    },
   },
 });
 

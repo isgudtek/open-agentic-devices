@@ -2,16 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="oaw-build" content="da7325ed35">
+  <meta name="oaw-build" content="fdcec29dac">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OpenAgentic Device Directory</title>
   <meta name="description" content="A lessee-side open agentic website: agents turn a plain-language need into a lease RFQ, discover devices from their agent manifests, compare lease quotes with safety envelopes, and ask you to approve the lease — all in your browser.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self' https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
   <link rel="alternate" type="application/json" href="agent-manifest.json" title="Agent manifest">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0e12'/%3E%3Cpath d='M8 20l4-8 4 5 4-9 4 12' stroke='%23a3e635' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="shared/oaw-ui.css?v=da7325ed35">
-  <link rel="stylesheet" href="shared/device-ui.css?v=da7325ed35">
-  <link rel="stylesheet" href="hub.css?v=da7325ed35">
+  <link rel="stylesheet" href="shared/oaw-ui.css?v=fdcec29dac">
+  <link rel="stylesheet" href="shared/device-ui.css?v=fdcec29dac">
+  <link rel="stylesheet" href="hub.css?v=fdcec29dac">
 </head>
 <body>
   <header class="topbar">
@@ -24,6 +24,7 @@
     </div>
     <div class="actions">
       <span id="pill" class="oaw-pill" role="status" aria-live="polite">Loading…</span>
+      <a class="oaw-btn" href="join.html">How to join</a>
       <button id="manifestBtn" class="oaw-btn" type="button">Manifest Inspector</button>
       <button id="settingsBtn" class="oaw-btn" type="button">Model settings</button>
       <button id="splitBtn" class="oaw-btn primary" type="button" aria-pressed="false">Open Devices Split-View</button>
@@ -105,6 +106,6 @@
     <aside id="stream" class="oaw-stream stream" aria-label="Agent Network Execution Stream"></aside>
   </div>
 
-  <script type="module" src="app.js?v=da7325ed35"></script>
+  <script type="module" src="app.js?v=fdcec29dac"></script>
 </body>
 </html>
