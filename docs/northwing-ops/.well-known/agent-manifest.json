@@ -19,7 +19,9 @@
     "lock",
     "sense",
     "clean",
-    "lift"
+    "lift",
+    "move",
+    "patrol"
   ],
   "agents": [
     {

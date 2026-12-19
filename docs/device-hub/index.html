@@ -2,16 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="oaw-build" content="fdcec29dac">
+  <meta name="oaw-build" content="7e890df1a3">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>OpenAgentic Device Directory</title>
   <meta name="description" content="A lessee-side open agentic website: agents turn a plain-language need into a lease RFQ, discover devices from their agent manifests, compare lease quotes with safety envelopes, and ask you to approve the lease — all in your browser.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; frame-src 'self' https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
   <link rel="alternate" type="application/json" href="agent-manifest.json" title="Agent manifest">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0e12'/%3E%3Cpath d='M8 20l4-8 4 5 4-9 4 12' stroke='%23a3e635' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="shared/oaw-ui.css?v=fdcec29dac">
-  <link rel="stylesheet" href="shared/device-ui.css?v=fdcec29dac">
-  <link rel="stylesheet" href="hub.css?v=fdcec29dac">
+  <link rel="stylesheet" href="shared/oaw-ui.css?v=7e890df1a3">
+  <link rel="stylesheet" href="shared/device-ui.css?v=7e890df1a3">
+  <link rel="stylesheet" href="hub.css?v=7e890df1a3">
 </head>
 <body>
   <header class="topbar">
@@ -27,7 +27,8 @@
       <a class="oaw-btn" href="join.html">How to join</a>
       <button id="manifestBtn" class="oaw-btn" type="button">Manifest Inspector</button>
       <button id="settingsBtn" class="oaw-btn" type="button">Model settings</button>
-      <button id="splitBtn" class="oaw-btn primary" type="button" aria-pressed="false">Open Devices Split-View</button>
+      <button id="splitBtn" class="oaw-btn" type="button" aria-pressed="false">Live device view</button>
+      <button id="logBtn" class="oaw-btn primary" type="button" aria-pressed="false">Agent log</button>
     </div>
   </header>
 
@@ -37,9 +38,9 @@
       <section class="panel hero-panel" aria-label="Lease request">
         <div class="steps" id="steps" aria-label="Deal steps"></div>
         <form id="composer" class="composer" autocomplete="off">
-          <label for="request">What do you need to lease?</label>
+          <label for="request">What do you need?</label>
           <textarea id="request" rows="3" maxlength="600" required data-agent-check="input"
-            placeholder="e.g. clean the atrium 2027-06-12 09:00 to 11:00, quiet, budget $50"></textarea>
+            placeholder="e.g. 2 drones for rooftop patrol 2027-06-12 09:00 to 11:00, budget $60"></textarea>
           <div class="qgrid">
             <label for="cap">Capability
               <select id="cap">
@@ -63,7 +64,7 @@
             </label>
           </div>
           <div class="oaw-row">
-            <button id="runBtn" class="oaw-btn primary" type="submit" data-agent-check="send">Run lease search</button>
+            <button id="runBtn" class="oaw-btn primary" type="submit" data-agent-check="send">Find devices</button>
           </div>
           <div id="examples" class="chips" aria-label="Examples"></div>
         </form>
@@ -71,13 +72,13 @@
 
       <!-- Live deal -->
       <section class="panel" aria-label="Current lease deal">
-        <h2 class="ph">Deal</h2>
+        <h2 class="ph">Your search</h2>
         <div id="deal" class="deal" aria-live="polite"></div>
       </section>
 
       <!-- Directory -->
       <section class="panel" aria-label="Device directory" id="directory">
-        <h2 class="ph">Device directory <span class="oaw-muted" id="dirCount"></span></h2>
+        <h2 class="ph">Available devices <span class="oaw-muted" id="dirCount"></span></h2>
         <div id="devices" class="dev-grid"></div>
         <div id="preview" class="preview card" hidden></div>
         <form id="addDevice" class="oaw-row mt" autocomplete="off">
@@ -102,10 +103,18 @@
       <p id="splitAttention" class="attention" role="status" hidden></p>
       <div id="splitFrame" class="split-frame"></div>
     </section>
-
-    <aside id="stream" class="oaw-stream stream" aria-label="Agent Network Execution Stream"></aside>
   </div>
 
-  <script type="module" src="app.js?v=fdcec29dac"></script>
+  <!-- Agent log: always available, hidden by default so the page feels like a normal site -->
+  <section id="logDrawer" class="log-drawer" hidden aria-label="Agent Network Execution Stream">
+    <div class="log-drawer-head">
+      <strong>Agent log</strong>
+      <span class="oaw-muted small">How discovery, quotes and approvals work — step by step</span>
+      <button id="logClose" class="oaw-btn ghost small" type="button">Hide</button>
+    </div>
+    <div id="stream" class="oaw-stream stream" aria-label="Agent Network Execution Stream"></div>
+  </section>
+
+  <script type="module" src="app.js?v=7e890df1a3"></script>
 </body>
 </html>

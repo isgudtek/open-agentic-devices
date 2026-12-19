@@ -150,3 +150,90 @@ body.split-on .layout { padding-right: min(740px, 100vw); }
   margin-top: 10px; background: var(--dev-panel-2); border: 1px solid var(--dev-lime);
   border-radius: var(--dev-radius-sm); padding: 12px 14px; display: grid; gap: 8px;
 }
+
+
+/* ---------- pleasant single-column layout (normal-site feel) ---------- */
+.layout {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 20px 20px 40px;
+}
+body.split-on .layout { padding-right: 20px; }
+.main { gap: 14px; }
+.stream { position: static; max-height: none; min-height: 200px; }
+
+/* log drawer: fixed bottom, collapsed by default */
+.log-drawer {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  z-index: 45;
+  background: #070b0e;
+  border-top: 1px solid var(--dev-line);
+  box-shadow: 0 -12px 40px rgba(0,0,0,.45);
+  display: flex;
+  flex-direction: column;
+  max-height: min(46vh, 420px);
+  padding: 0;
+}
+.log-drawer[hidden] { display: none; }
+.log-drawer-head {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--dev-line);
+  font-size: 13px;
+}
+.log-drawer-head strong { color: var(--dev-lime); letter-spacing: .04em; text-transform: uppercase; font-size: 12px; }
+.log-drawer-head .oaw-muted { flex: 1; }
+.log-drawer .stream {
+  border: 0; border-radius: 0;
+  min-height: 0; flex: 1;
+  background: transparent;
+}
+.log-drawer .oaw-stream-list { max-height: none; }
+
+/* open drawer adds bottom padding so content isn't covered */
+body.log-open .layout { padding-bottom: calc(min(46vh, 420px) + 24px); }
+
+/* result banner: unmistakable terminal state */
+.result-banner {
+  display: flex; gap: 14px; align-items: flex-start;
+  border-radius: var(--dev-radius);
+  padding: 16px 18px;
+  border: 1px solid transparent;
+}
+.result-banner.ok {
+  background: linear-gradient(135deg, rgba(163,230,53,.12), rgba(163,230,53,.04));
+  border-color: color-mix(in srgb, var(--dev-lime) 55%, transparent);
+}
+.result-banner.bad {
+  background: rgba(248,113,113,.08);
+  border-color: color-mix(in srgb, var(--dev-bad) 50%, transparent);
+}
+.result-icon {
+  width: 36px; height: 36px; border-radius: 50%;
+  display: grid; place-items: center;
+  font-weight: 800; font-size: 18px; flex: none;
+}
+.result-banner.ok .result-icon { background: var(--dev-lime); color: var(--dev-lime-ink); }
+.result-banner.bad .result-icon { background: var(--dev-bad); color: #fff; }
+.result-title { margin: 0; font-size: 17px; font-weight: 750; letter-spacing: -.02em; }
+.result-banner.ok .result-title { color: var(--dev-lime); }
+.result-text { margin: 4px 0 0; font-size: 14.5px; line-height: 1.5; color: var(--dev-ink); }
+.result-meta {
+  display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px;
+  font-family: var(--dev-mono); font-size: 12px; color: var(--dev-muted);
+}
+.result-meta span { background: rgba(0,0,0,.25); padding: 3px 8px; border-radius: 6px; }
+.result-hint { margin: 10px 0 0; font-size: 12.5px; color: var(--dev-muted); }
+
+/* softer panels */
+.panel { box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.hero-panel { background: radial-gradient(900px 220px at 10% -30%, rgba(163,230,53,.06), transparent 60%), var(--dev-panel); }
+
+/* header actions wrap nicer on small screens */
+.actions { justify-content: flex-end; }
+@media (max-width: 720px) {
+  .topbar { flex-wrap: wrap; gap: 10px; }
+  .actions { width: 100%; justify-content: flex-start; }
+}

@@ -17,10 +17,19 @@
     {
       "url": "http://localhost:62273/northwing-ops/",
       "name": "Northwing Ops",
-      "capability": "lock",
+      "capability": "patrol",
       "zone": null,
       "kind": "operator",
-      "controls": ["nw-lock-1", "nw-sensor-4", "nw-vac-2", "nw-arm-1"]
+      "controls": [
+        "nw-lock-1",
+        "nw-sensor-4",
+        "nw-vac-2",
+        "nw-arm-1",
+        "nw-drone-1",
+        "nw-drone-2",
+        "nw-drone-3",
+        "nw-drone-4"
+      ]
     },
     {
       "url": "http://localhost:62274/gate-lock/",

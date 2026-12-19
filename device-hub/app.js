@@ -81,6 +81,17 @@ function closeSplit() {
 const defaultDevice = () => registry[0] || published[0];
 $("#splitBtn").addEventListener("click", () => (document.body.classList.contains("split-on") ? closeSplit() : openSplit(registry)));
 
+/* Agent log drawer: off by default so the page reads like a normal site. */
+const logDrawer = $("#logDrawer");
+const setLogOpen = (open) => {
+  logDrawer.hidden = !open;
+  document.body.classList.toggle("log-open", open);
+  $("#logBtn").setAttribute("aria-pressed", String(open));
+  $("#logBtn").textContent = open ? "Hide log" : "Agent log";
+};
+$("#logBtn").addEventListener("click", () => setLogOpen(logDrawer.hidden));
+$("#logClose").addEventListener("click", () => setLogOpen(false));
+
 function peerWindow(url) {
   const key = trimUrl(url);
   const f = frames.get(key);
@@ -306,7 +317,7 @@ function step(name, state) { deal.steps[name] = state; drawSteps(); }
 function drawDeal() {
   const box = $("#deal");
   if (!deal) {
-    box.replaceChildren(h("p", { class: "empty", text: "Describe what you need — the agents will discover, quote and negotiate. Nothing is leased without your approval." }));
+    box.replaceChildren(h("p", { class: "empty", text: "Tell us what you need in plain language. We'll find matching devices, compare quotes, and only lease after you approve." }));
     return;
   }
   const kids = [];
@@ -329,20 +340,39 @@ function drawDeal() {
   }
   if (deal.choice && deal.quote) {
     const q = deal.quote;
-    kids.push(h("div", { class: "confirm-bar" },
-      h("div", {},
-        h("p", { class: "label", text: deal.result ? "Lease confirmed" : "Ready to lease" }),
-        h("p", { class: "total", text: money(q.total, q.currency) })),
-      h("div", { class: "oaw-row" },
-        deal.result
-          ? h("span", { class: "badge ok", text: `Lease ${deal.result.lease_id || ""}` })
-          : h("button", {
+    if (deal.result?.ok) {
+      kids.push(h("div", { class: "result-banner ok" },
+        h("div", { class: "result-icon", text: "✓" }),
+        h("div", {},
+          h("p", { class: "result-title", text: "Lease confirmed" }),
+          h("p", { class: "result-text", text: deal.result.text }),
+          h("div", { class: "result-meta" },
+            h("span", { text: `Ref ${deal.result.lease_id || q.quote_id}` }),
+            h("span", { text: q.device || "device" }),
+            h("span", { text: `${q.window_start} → ${q.window_end}` }),
+            h("span", { text: money(q.total, q.currency) })),
+          h("p", { class: "result-hint", text: "It also appears under Your leases below. Nothing else is required." }),
+        )));
+    } else if (deal.result && deal.result.ok === false) {
+      kids.push(h("div", { class: "result-banner bad" },
+        h("div", { class: "result-icon", text: "✕" }),
+        h("div", {},
+          h("p", { class: "result-title", text: "Not leased" }),
+          h("p", { class: "result-text", text: deal.result.text }),
+        )));
+    } else {
+      kids.push(h("div", { class: "confirm-bar" },
+        h("div", {},
+          h("p", { class: "label", text: "Ready to lease" }),
+          h("p", { class: "total", text: money(q.total, q.currency) }),
+          h("p", { class: "oaw-muted small", text: `${q.device || "device"} · ${q.window_start} → ${q.window_end}` })),
+        h("div", { class: "oaw-row" },
+          h("button", {
             class: "oaw-btn primary", type: "button",
             text: `Approve lease at ${money(q.total, q.currency)}`,
-            onclick: () => act(() => runtime.callTool("confirm_lease", {
-              device_url: deal.choice, quote_id: q.quote_id, total: q.total, max_budget: deal.rfq?.max_budget,
-            })),
+            onclick: () => confirmLease(),
           }))));
+    }
   }
   if (deal.history?.length > 1) {
     kids.push(h("ol", { class: "qhist" }, ...deal.history.map((x) => h("li", { class: x.by },
@@ -471,14 +501,40 @@ async function act(fn) {
   busy = true;
   try {
     const r = await fn();
-    stream.add({ type: "note", agent: "hub", text: typeof r === "string" ? r : JSON.stringify(r)?.slice(0, 160) });
+    stream.add({ type: "note", agent: "hub", text: typeof r === "string" ? r : JSON.stringify(r)?.slice(0, 200) });
+    return r;
   } catch (e) {
     stream.add({ type: "error", text: `${e.message}` });
     if (deal) deal.error = e.message;
     drawDeal();
+    return null;
   } finally {
     busy = false;
   }
+}
+
+/** Close the deal: hub confirm (write + approval) then set a clear terminal state. */
+async function confirmLease() {
+  if (!deal?.choice || !deal?.quote) return;
+  const q = deal.quote;
+  const r = await act(() => runtime.callTool("confirm_lease", {
+    device_url: deal.choice, quote_id: q.quote_id, total: q.total, max_budget: deal.rfq?.max_budget,
+  }));
+  if (!r) return; // declined or failed — act already streamed it
+  const payload = r.status === "succeeded" ? r.result : r;
+  const leaseId = payload?.lease_id || q.quote_id;
+  const device = payload?.device || q.device || shortName(deal.choice);
+  const win = payload?.window_start ? `${payload.window_start} → ${payload.window_end}` : `${q.window_start} → ${q.window_end}`;
+  deal.result = {
+    ok: true,
+    lease_id: leaseId,
+    text: `Leased ${device} for ${win} at ${money(payload?.total ?? q.total, payload?.currency || q.currency)}.`,
+  };
+  step("Approve", "done");
+  step("Confirmed", "done");
+  runtime.emit({ type: "run_end", ok: true, summary: deal.result.text });
+  drawSteps();
+  drawDeal();
 }
 
 /* ------------------------------------------------------------- run search */
@@ -621,10 +677,11 @@ async function runSearch(prompt) {
 /* ------------------------------------------------------------------ form */
 
 const EXAMPLES = [
+  "2 drones for rooftop patrol 2027-06-12 09:00 to 11:00, budget $60",
   "clean the atrium 2027-06-12 09:00 to 11:00, quiet, budget $50",
   "heat in Lab 2 on 2027-06-12 from 14:00 to 16:00, budget $40",
   "lock the lobby door tonight 22:00 to 23:30, budget $20",
-  "sense air quality in Lab 2 tomorrow morning, budget $15",
+  "camera drone in the atrium tomorrow morning, budget $25",
 ];
 $("#examples").replaceChildren(...EXAMPLES.map((t) => h("button", {
   class: "chip", type: "button", text: t,

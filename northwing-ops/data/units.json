@@ -6,10 +6,21 @@
       "capability": "lock",
       "zone": "Lobby",
       "base_rate": 4,
-      "envelope": { "geofence": "Lobby", "interlock": "door_closed" },
-      "telemetry": { "status": "idle", "battery": 0.91, "last_seen": "just now", "locked": true },
+      "envelope": {
+        "geofence": "Lobby",
+        "interlock": "door_closed"
+      },
+      "telemetry": {
+        "status": "idle",
+        "battery": 0.91,
+        "last_seen": "just now",
+        "locked": true
+      },
       "blocked_windows": [],
-      "prefs": ["quiet", "indoor"]
+      "prefs": [
+        "quiet",
+        "indoor"
+      ]
     },
     {
       "id": "nw-sensor-4",
@@ -17,10 +28,20 @@
       "capability": "sense",
       "zone": "Lab 2",
       "base_rate": 3,
-      "envelope": { "geofence": "Lab 2" },
-      "telemetry": { "status": "idle", "battery": 0.77, "last_seen": "just now", "pm25": 8 },
+      "envelope": {
+        "geofence": "Lab 2"
+      },
+      "telemetry": {
+        "status": "idle",
+        "battery": 0.77,
+        "last_seen": "just now",
+        "pm25": 8
+      },
       "blocked_windows": [],
-      "prefs": ["quiet", "indoor"]
+      "prefs": [
+        "quiet",
+        "indoor"
+      ]
     },
     {
       "id": "nw-vac-2",
@@ -28,10 +49,25 @@
       "capability": "clean",
       "zone": "Atrium",
       "base_rate": 16,
-      "envelope": { "max_speed_mps": 1.0, "geofence": "Atrium", "interlock": "none" },
-      "telemetry": { "status": "idle", "battery": 0.64, "last_seen": "just now", "dust_bin": 0.55 },
-      "blocked_windows": ["2027-06-12T10:00/2027-06-12T11:00"],
-      "prefs": ["quiet", "autonomous", "indoor"]
+      "envelope": {
+        "max_speed_mps": 1.0,
+        "geofence": "Atrium",
+        "interlock": "none"
+      },
+      "telemetry": {
+        "status": "idle",
+        "battery": 0.64,
+        "last_seen": "just now",
+        "dust_bin": 0.55
+      },
+      "blocked_windows": [
+        "2027-06-12T10:00/2027-06-12T11:00"
+      ],
+      "prefs": [
+        "quiet",
+        "autonomous",
+        "indoor"
+      ]
     },
     {
       "id": "nw-arm-1",
@@ -39,10 +75,117 @@
       "capability": "lift",
       "zone": "Bay 3",
       "base_rate": 35,
-      "envelope": { "max_speed_mps": 0.8, "geofence": "Bay 3", "interlock": "door_closed" },
-      "telemetry": { "status": "maintenance", "battery": 1.0, "last_seen": "2h ago" },
+      "envelope": {
+        "max_speed_mps": 0.8,
+        "geofence": "Bay 3",
+        "interlock": "door_closed"
+      },
+      "telemetry": {
+        "status": "maintenance",
+        "battery": 1.0,
+        "last_seen": "2h ago"
+      },
       "blocked_windows": [],
-      "prefs": ["indoor"]
+      "prefs": [
+        "indoor"
+      ]
+    },
+    {
+      "id": "nw-drone-1",
+      "label": "Scout Drone 1",
+      "capability": "patrol",
+      "zone": "Rooftop",
+      "base_rate": 22,
+      "envelope": {
+        "max_speed_mps": 8.0,
+        "geofence": "Rooftop",
+        "interlock": "none"
+      },
+      "telemetry": {
+        "status": "idle",
+        "battery": 0.94,
+        "last_seen": "just now",
+        "altitude_m": 0
+      },
+      "blocked_windows": [],
+      "prefs": [
+        "outdoor",
+        "autonomous",
+        "night"
+      ]
+    },
+    {
+      "id": "nw-drone-2",
+      "label": "Camera Drone 2",
+      "capability": "sense",
+      "zone": "Atrium",
+      "base_rate": 15,
+      "envelope": {
+        "max_speed_mps": 5.0,
+        "geofence": "Atrium",
+        "interlock": "none"
+      },
+      "telemetry": {
+        "status": "idle",
+        "battery": 0.88,
+        "last_seen": "just now",
+        "altitude_m": 0
+      },
+      "blocked_windows": [],
+      "prefs": [
+        "indoor",
+        "quiet",
+        "autonomous"
+      ]
+    },
+    {
+      "id": "nw-drone-3",
+      "label": "Cargo Drone 3",
+      "capability": "move",
+      "zone": "Bay 3",
+      "base_rate": 28,
+      "envelope": {
+        "max_speed_mps": 6.0,
+        "geofence": "Bay 3",
+        "interlock": "none"
+      },
+      "telemetry": {
+        "status": "idle",
+        "battery": 0.71,
+        "last_seen": "just now",
+        "payload_kg": 2.5
+      },
+      "blocked_windows": [
+        "2027-06-12T12:00/2027-06-12T13:00"
+      ],
+      "prefs": [
+        "autonomous",
+        "indoor"
+      ]
+    },
+    {
+      "id": "nw-drone-4",
+      "label": "Survey Drone 4",
+      "capability": "patrol",
+      "zone": "Perimeter",
+      "base_rate": 19,
+      "envelope": {
+        "max_speed_mps": 7.0,
+        "geofence": "Perimeter",
+        "interlock": "none"
+      },
+      "telemetry": {
+        "status": "idle",
+        "battery": 0.82,
+        "last_seen": "just now",
+        "altitude_m": 0
+      },
+      "blocked_windows": [],
+      "prefs": [
+        "outdoor",
+        "night",
+        "autonomous"
+      ]
     }
   ]
 }

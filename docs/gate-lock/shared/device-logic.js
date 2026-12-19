@@ -2,7 +2,7 @@
  * device-logic.js: pure policy and parsing for agentic device sites.
  * No DOM, no fetch — unit-testable in Node. The model proposes; these functions decide.
  */
-import { quoteLease, floorTotal, hoursBetween, isWindowFree, clampEnvelope, parseWindow } from "./device-data.js?v=fdcec29dac";
+import { quoteLease, floorTotal, hoursBetween, isWindowFree, clampEnvelope, parseWindow } from "./device-data.js?v=7e890df1a3";
 
 export const MAX_ROUNDS = 3;
 export const CAPABILITIES = ["heat", "move", "clean", "patrol", "lock", "sense", "charge", "dispense", "lift"];
@@ -39,15 +39,16 @@ export function parseLeaseRequest(text) {
       : lower.includes("vacuum") || lower.includes("clean") || lower.includes("mop") ? "clean"
         : lower.includes("lock") || lower.includes("door") ? "lock"
           : lower.includes("patrol") || lower.includes("guard") ? "patrol"
+            : lower.includes("drone") || lower.includes("uav") ? (lower.includes("patrol") || lower.includes("survey") || lower.includes("guard") ? "patrol" : "move")
             : lower.includes("robot") || lower.includes("deliver") || lower.includes("move") ? "move"
-              : lower.includes("sensor") || lower.includes("monitor") ? "sense"
+              : lower.includes("sensor") || lower.includes("monitor") || lower.includes("camera") ? "sense"
                 : null);
   const zone = (t.match(/\b(?:in|at|zone)\s+([A-Za-z0-9\- ]{2,30}?)(?:\s*,|\s+for\b|\s+from\b|\s+until\b|\s+\d{4}-|$)/) || [])[1]?.trim() || null;
   const dates = [...t.matchAll(/(\d{4}-\d{2}-\d{2})/g)].map((m) => m[1]);
   const times = [...t.matchAll(/(\d{1,2}:\d{2})/g)].map((m) => m[1]);
   const budget = t.match(/\$\s?(\d[\d,]*(?:\.\d+)?)/) || t.match(/budget[^\d]{0,12}(\d[\d,]*)/i);
   const dur = Number((t.match(/(\d+(?:\.\d+)?)\s*(?:h|hr|hour)/i) || [])[1] || 0);
-  const qty = Number((t.match(/(\d+)\s*(?:units?|devices?|bots?|robots?)/i) || [])[1] || 1);
+  const qty = Number((t.match(/(\d+)\s*(?:units?|devices?|bots?|robots?|drones?|uavs?)/i) || [])[1] || 1);
   const prefs = ["quiet", "autonomous", "indoor", "outdoor", "night"].filter((p) => lower.includes(p));
   const day = dates[0] || new Date().toISOString().slice(0, 10);
   const startH = times[0] || "09:00";

@@ -3,16 +3,35 @@
   "id_prefix": "NW",
   "name": "Northwing Ops",
   "kind": "operator",
-  "tagline": "Service provider · controls 4 units across Lobby, Lab 2, Atrium, Bay 3",
+  "tagline": "Service provider \u00b7 controls 8 units incl. drones across Lobby, Lab 2, Atrium, Bay 3, Rooftop, Perimeter",
   "capability": "lock",
-  "controls": ["nw-lock-1", "nw-sensor-4", "nw-vac-2", "nw-arm-1"],
+  "controls": [
+    "nw-lock-1",
+    "nw-sensor-4",
+    "nw-vac-2",
+    "nw-arm-1",
+    "nw-drone-1",
+    "nw-drone-2",
+    "nw-drone-3",
+    "nw-drone-4"
+  ],
   "zone": null,
   "base_rate": 4,
   "currency": "USD",
   "max_discount": 0.12,
-  "telemetry_default": { "status": "idle", "battery": 0.85 },
-  "data_source": { "type": "static", "path": "./data/" },
+  "telemetry_default": {
+    "status": "idle",
+    "battery": 0.85
+  },
+  "data_source": {
+    "type": "static",
+    "path": "./data/"
+  },
   "settings_key": "nw.oaw.settings.v1",
   "board_key": "devices.nw.board.v1",
-  "theme": { "primary": "#60a5fa", "accent": "#93c5fd", "bg": "#0a0e12" }
+  "theme": {
+    "primary": "#60a5fa",
+    "accent": "#93c5fd",
+    "bg": "#0a0e12"
+  }
 }
