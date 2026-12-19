@@ -1,0 +1,18 @@
+{
+  "id": "floorbot",
+  "id_prefix": "FB",
+  "name": "FloorBot 3",
+  "kind": "device",
+  "tagline": "Autonomous scrubber · Atrium",
+  "capability": "clean",
+  "zone": "Atrium",
+  "base_rate": 18,
+  "currency": "USD",
+  "max_discount": 0.12,
+  "envelope": { "max_speed_mps": 1.2, "geofence": "Atrium", "interlock": "none" },
+  "telemetry_default": { "status": "idle", "battery": 0.86 },
+  "data_source": { "type": "static", "path": "./data/" },
+  "settings_key": "fb.oaw.settings.v1",
+  "board_key": "devices.fb.board.v1",
+  "theme": { "primary": "#a3e635", "accent": "#d9f99d", "bg": "#0a0e12" }
+}

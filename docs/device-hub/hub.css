@@ -1,0 +1,152 @@
+/* Hub-specific layout on top of shared/device-ui.css */
+
+/* hero panel: composer is the star */
+.hero-panel {
+  background:
+    radial-gradient(1200px 300px at 10% -20%, rgba(163, 230, 53, .07), transparent 60%),
+    var(--dev-panel);
+}
+.hero-panel .composer label:first-child {
+  font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--dev-ink);
+  font-weight: 650;
+}
+.hero-panel textarea {
+  font-size: 15px; line-height: 1.5; resize: vertical; min-height: 72px;
+}
+
+/* steps tracker */
+.steps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.steps li {
+  list-style: none; font-size: 11px; font-weight: 700; letter-spacing: .07em;
+  text-transform: uppercase; padding: 5px 11px; border-radius: 999px;
+  border: 1px solid var(--dev-line); color: var(--dev-muted);
+}
+.steps li.active {
+  border-color: var(--dev-lime); color: var(--dev-lime);
+  background: color-mix(in srgb, var(--dev-lime) 12%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--dev-lime) 25%, transparent);
+}
+.steps li.done { color: var(--dev-good); border-color: color-mix(in srgb, var(--dev-good) 45%, transparent); }
+.steps li.failed { color: var(--dev-bad); border-color: color-mix(in srgb, var(--dev-bad) 45%, transparent); }
+
+/* deal panel */
+.deal { display: grid; gap: 12px; font-size: 14px; }
+.deal .empty { color: var(--dev-muted); font-size: 13.5px; margin: 0; }
+.deal .rfq-box {
+  background: var(--dev-panel-2); border: 1px solid var(--dev-line);
+  border-radius: var(--dev-radius-sm); padding: 12px 14px; display: grid; gap: 6px;
+}
+.deal .rfq-box .kicker {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  color: var(--dev-lime); margin: 0;
+}
+.deal .rfq-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px;
+  font-family: var(--dev-mono); font-size: 12px;
+}
+.deal .rfq-grid div { display: grid; gap: 2px; }
+.deal .rfq-grid dt { color: var(--dev-muted); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; font-family: var(--dev-font); }
+.deal .rfq-grid dd { margin: 0; color: var(--dev-ink); font-weight: 600; }
+
+/* quotes grid inside deal */
+.deal .quotes { margin-top: 4px; }
+.deal .quote-card .window {
+  font-family: var(--dev-mono); font-size: 11.5px; color: var(--dev-muted);
+}
+.deal .quote-card .env-mini {
+  font-family: var(--dev-mono); font-size: 11px; color: var(--dev-amber);
+  background: color-mix(in srgb, var(--dev-amber) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dev-amber) 30%, transparent);
+  border-radius: 6px; padding: 5px 8px;
+}
+.deal .quote-card .tele-line {
+  display: flex; gap: 10px; font-family: var(--dev-mono); font-size: 11px; color: var(--dev-muted);
+}
+.deal .quote-card .tele-line b { color: var(--dev-ink); }
+.deal .qhist { margin: 0; padding-left: 18px; font-size: 12.5px; color: var(--dev-muted); }
+.deal .qhist li.counter { color: var(--dev-blue); }
+.deal .qhist li.accept { color: var(--dev-good); }
+.deal .qmsg { margin: 0; font-size: 13px; color: var(--dev-muted); font-style: italic; }
+.deal .confirm-bar {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+  background: color-mix(in srgb, var(--dev-amber) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dev-amber) 40%, transparent);
+  border-radius: var(--dev-radius-sm); padding: 12px 14px;
+}
+.deal .confirm-bar .label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--dev-amber); font-weight: 700; }
+.deal .confirm-bar .total { font-family: var(--dev-num); font-size: 26px; font-weight: 700; color: var(--dev-lime); font-variant-numeric: tabular-nums; }
+
+/* directory cards: denser than default */
+#devices .dev-card .row .price { font-size: 17px; }
+#devices .dev-card .kind {
+  font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  padding: 2px 6px; border-radius: 4px;
+}
+#devices .dev-card .kind.device { background: color-mix(in srgb, var(--dev-lime) 15%, transparent); color: var(--dev-lime); }
+#devices .dev-card .kind.operator { background: color-mix(in srgb, var(--dev-blue) 18%, transparent); color: var(--dev-blue); }
+#devices .dev-card .roster-n { font-family: var(--dev-num); font-size: 20px; font-weight: 700; color: var(--dev-blue); }
+
+/* orders list */
+.orders { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.orders .empty { color: var(--dev-muted); font-size: 13px; margin: 0; }
+.orders li {
+  background: var(--dev-panel-2); border: 1px solid var(--dev-line);
+  border-radius: var(--dev-radius-sm); padding: 10px 13px;
+  display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap;
+  font-size: 13.5px;
+}
+.orders li .who { display: grid; gap: 2px; }
+.orders li .who strong { font-size: 14px; }
+.orders li .who span { color: var(--dev-muted); font-family: var(--dev-mono); font-size: 11.5px; }
+.orders li .amt { font-family: var(--dev-num); font-size: 17px; font-weight: 700; color: var(--dev-lime); font-variant-numeric: tabular-nums; }
+.orders li .st { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.orders li .st.leased { color: var(--dev-good); }
+.orders li .st.held { color: var(--dev-amber); }
+
+/* split pane: darker, lime accents */
+.split-pane {
+  position: fixed; top: 0; right: 0; bottom: 0; width: min(720px, 100vw);
+  background: #070b0e; border-left: 1px solid var(--dev-line); z-index: 40;
+  display: none; flex-direction: column;
+  box-shadow: -20px 0 60px rgba(0, 0, 0, .5);
+}
+body.split-on .split-pane { display: flex; }
+.split-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  padding: 12px 16px; border-bottom: 1px solid var(--dev-line); font-size: 13px;
+}
+.attention {
+  margin: 0; padding: 8px 16px; font-size: 12.5px; font-weight: 650;
+  background: color-mix(in srgb, var(--dev-amber) 18%, transparent);
+  color: var(--dev-amber); border-bottom: 1px solid color-mix(in srgb, var(--dev-amber) 40%, transparent);
+}
+.split-frame { flex: 1; overflow: auto; padding: 12px; display: grid; gap: 12px; align-content: start; }
+.peer { border: 1px solid var(--dev-line); border-radius: var(--dev-radius-sm); overflow: hidden; background: #000; }
+.peer-label {
+  display: flex; justify-content: space-between; gap: 8px; padding: 7px 11px;
+  background: var(--dev-panel); border-bottom: 1px solid var(--dev-line); font-size: 12px;
+}
+.peer-frame { width: 100%; height: 520px; border: 0; display: block; background: var(--dev-bg); }
+
+/* main layout: when split is on, shrink main */
+body.split-on .layout { padding-right: min(740px, 100vw); }
+
+/* sr-only */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* directory input */
+#addDevice input[type="url"] {
+  flex: 1; font: inherit; font-size: 13.5px; padding: 8px 11px;
+  border-radius: var(--dev-radius-sm); border: 1px solid var(--dev-line);
+  background: var(--dev-bg); color: var(--dev-ink); min-width: 0;
+}
+#addDevice input:focus { outline: none; border-color: var(--dev-lime); }
+
+/* preview card */
+.preview.card {
+  margin-top: 10px; background: var(--dev-panel-2); border: 1px solid var(--dev-lime);
+  border-radius: var(--dev-radius-sm); padding: 12px 14px; display: grid; gap: 8px;
+}

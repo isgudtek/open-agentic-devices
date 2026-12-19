@@ -1,0 +1,48 @@
+{
+  "units": [
+    {
+      "id": "nw-lock-1",
+      "label": "Lobby Smart Lock",
+      "capability": "lock",
+      "zone": "Lobby",
+      "base_rate": 4,
+      "envelope": { "geofence": "Lobby", "interlock": "door_closed" },
+      "telemetry": { "status": "idle", "battery": 0.91, "last_seen": "just now", "locked": true },
+      "blocked_windows": [],
+      "prefs": ["quiet", "indoor"]
+    },
+    {
+      "id": "nw-sensor-4",
+      "label": "Air Quality Sensor 4",
+      "capability": "sense",
+      "zone": "Lab 2",
+      "base_rate": 3,
+      "envelope": { "geofence": "Lab 2" },
+      "telemetry": { "status": "idle", "battery": 0.77, "last_seen": "just now", "pm25": 8 },
+      "blocked_windows": [],
+      "prefs": ["quiet", "indoor"]
+    },
+    {
+      "id": "nw-vac-2",
+      "label": "NorthWing Vac 2",
+      "capability": "clean",
+      "zone": "Atrium",
+      "base_rate": 16,
+      "envelope": { "max_speed_mps": 1.0, "geofence": "Atrium", "interlock": "none" },
+      "telemetry": { "status": "idle", "battery": 0.64, "last_seen": "just now", "dust_bin": 0.55 },
+      "blocked_windows": ["2027-06-12T10:00/2027-06-12T11:00"],
+      "prefs": ["quiet", "autonomous", "indoor"]
+    },
+    {
+      "id": "nw-arm-1",
+      "label": "Pick Arm 1",
+      "capability": "lift",
+      "zone": "Bay 3",
+      "base_rate": 35,
+      "envelope": { "max_speed_mps": 0.8, "geofence": "Bay 3", "interlock": "door_closed" },
+      "telemetry": { "status": "maintenance", "battery": 1.0, "last_seen": "2h ago" },
+      "blocked_windows": [],
+      "prefs": ["indoor"]
+    }
+  ]
+}

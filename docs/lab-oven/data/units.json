@@ -1,0 +1,15 @@
+{
+  "units": [
+    {
+      "id": "oven-a",
+      "label": "Lab Oven A",
+      "capability": "heat",
+      "zone": "Lab 2",
+      "base_rate": 12,
+      "envelope": { "max_temp_c": 250, "geofence": "Lab 2", "interlock": "door_closed" },
+      "telemetry": { "status": "idle", "battery": 0.98, "last_seen": "just now", "temp_c": 22 },
+      "blocked_windows": ["2027-06-12T13:00/2027-06-12T15:00"],
+      "prefs": ["quiet", "indoor"]
+    }
+  ]
+}

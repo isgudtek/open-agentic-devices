@@ -1,0 +1,72 @@
+/**
+ * Lab Oven A — site-specific styles.
+ * Design tokens and shared components live in shared/device-ui.css;
+ * this file only adds what the oven page needs on top of them.
+ */
+
+/* ------------------------------------------------------------------ hero */
+.hero { display: grid; gap: 12px; }
+.hero-score { background: var(--dev-panel-2); border: 1px solid var(--dev-line); border-radius: var(--dev-radius-sm); padding: 10px 16px; }
+#heroTemp { display: block; }
+.hero-meta #heroId { font-family: var(--dev-mono); font-size: 12px; }
+.batt > i { transition: width .4s ease; }
+
+/* telemetry strip spacing */
+.tele { border-top: none; padding-top: 0; }
+.tele span { white-space: nowrap; }
+
+/* ------------------------------------------------------------- envelope */
+.env { margin: 0; }
+.env .pair { display: block; }
+.env .pair dt { color: var(--dev-muted); }
+.env .pair dd { color: var(--dev-ink); }
+
+/* ---------------------------------------------------------------- quote */
+.quote {
+  display: grid; gap: 10px;
+  border-top: 1px dashed var(--dev-line); padding-top: 12px;
+}
+.quote p { margin: 0; }
+.qhead {
+  display: flex; gap: 24px; flex-wrap: wrap;
+  align-items: flex-start; justify-content: space-between;
+}
+.qprice {
+  font-family: var(--dev-num); font-variant-numeric: tabular-nums;
+  font-size: 32px; line-height: 1.1; font-weight: 700;
+  color: var(--dev-lime); letter-spacing: -.03em;
+}
+.qkv {
+  display: grid; grid-template-columns: max-content 1fr;
+  gap: 2px 12px; margin: 0; font-size: 13px;
+}
+.qkv dt { color: var(--dev-muted); }
+.qkv dd { margin: 0; font-weight: 600; font-family: var(--dev-mono); font-size: 12.5px; }
+.qmsg { font-style: italic; color: var(--dev-ink); }
+.qhist { margin: 0; padding-left: 18px; font-size: 12.5px; display: grid; gap: 2px; }
+.qhist .lessee { color: var(--dev-lime); }
+.qhist .device { color: var(--dev-amber); }
+
+/* ---------------------------------------------------------------- board */
+.board .bcard .oaw-btn { justify-self: start; margin-top: 4px; }
+@keyframes dev-pop { from { transform: scale(.96); border-color: var(--dev-lime); } to { transform: none; } }
+.board .bcard { animation: dev-pop .45s ease-out; }
+
+/* ---------------------------------------------------------------- misc */
+.empty { color: var(--dev-muted); font-size: 13px; margin: 0; }
+
+/* ------------------------------------------------------------- embedded */
+body.embedded .topbar { padding: 8px 12px; }
+body.embedded .sub { display: none; }
+body.embedded h1 { font-size: 16px; }
+body.embedded #manifestBtn { display: none; }
+body.embedded .layout { grid-template-columns: 1fr; padding: 10px; }
+body.embedded .stream { min-height: 320px; }
+
+@media (max-width: 720px) {
+  .qhead { flex-direction: column; gap: 12px; }
+  .qprice { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board .bcard { animation: none; }
+}

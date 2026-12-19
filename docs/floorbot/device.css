@@ -1,0 +1,72 @@
+/* FloorBot 3 — site styles: speed envelope emphasis, battery + dust_bin telemetry.
+   Tokens and base components come from shared/device-ui.css; this file only overrides. */
+
+.panel { display: grid; gap: 12px; align-content: start; }
+
+/* ------------------------------------------------------------- quote output */
+.quote { display: grid; gap: 8px; border-top: 1px dashed var(--dev-line); padding-top: 10px; }
+.quote p { margin: 0; }
+.qhead { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; }
+.qprice { font: 700 32px/1.1 var(--dev-num); color: var(--dev-lime); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.qkv { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0; font-size: 13px; }
+.qkv dt { color: var(--dev-muted); }
+.qkv dd { margin: 0; font-weight: 600; }
+.qmsg { font-style: italic; color: var(--dev-ink); }
+.qhist { margin: 0; padding-left: 18px; font-size: 12.5px; display: grid; gap: 2px; }
+.qhist .lessee { color: var(--dev-blue); }
+.qhist .device { color: var(--dev-lime); }
+.board .bcard .oaw-btn { justify-self: start; margin-top: 4px; }
+
+/* ------------------------------------------------------- speed envelope box */
+.env { box-shadow: 0 0 22px color-mix(in srgb, var(--dev-amber) 12%, transparent); }
+.env .pair.speed dt { color: var(--dev-amber); font-weight: 700; }
+.env .pair.speed dd {
+  color: var(--dev-lime); font-family: var(--dev-num); font-size: 15px; font-weight: 700;
+  text-shadow: 0 0 14px color-mix(in srgb, var(--dev-lime) 45%, transparent);
+}
+.env .pair.speed dt::after { content: " · hard limit"; color: var(--dev-muted); font-weight: 500; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; }
+
+/* ------------------------------------------------- battery + dust_bin bars */
+.telebars { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 18px; }
+.tbar { display: grid; gap: 5px; }
+.tbar .tlabel {
+  display: flex; justify-content: space-between; gap: 8px;
+  font-family: var(--dev-mono); font-size: 10.5px; text-transform: uppercase;
+  letter-spacing: .08em; color: var(--dev-muted);
+}
+.tbar .tlabel b { color: var(--dev-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.batt, .dust {
+  height: 7px; border-radius: 4px; background: #16202a; overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--dev-line);
+}
+.batt > i, .dust > i { display: block; height: 100%; border-radius: 4px; transition: width .45s ease; }
+.batt > i { background: linear-gradient(90deg, var(--dev-lime-dim), var(--dev-lime)); }
+.batt.low > i { background: linear-gradient(90deg, #92400e, var(--dev-amber)); }
+.batt.crit > i { background: linear-gradient(90deg, #991b1b, var(--dev-bad)); }
+.dust > i { background: linear-gradient(90deg, #3f6212, var(--dev-lime-dim)); }
+.dust.full > i { background: linear-gradient(90deg, #92400e, var(--dev-amber)); }
+.dust.crit > i { background: linear-gradient(90deg, #991b1b, var(--dev-bad)); }
+
+/* --------------------------------------------- fixed capability in the form */
+.composer input[readonly] {
+  color: var(--dev-lime); font-family: var(--dev-mono); font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; cursor: default;
+  background: color-mix(in srgb, var(--dev-lime) 8%, var(--dev-bg));
+  border-color: color-mix(in srgb, var(--dev-lime) 35%, var(--dev-line));
+}
+
+/* ---------------------------------------------------------- embedded (hub) */
+body.embedded .topbar { padding: 8px 12px; }
+body.embedded .sub { display: none; }
+body.embedded h1 { font-size: 16px; }
+body.embedded #manifestBtn { display: none; }
+body.embedded .layout { grid-template-columns: 1fr; padding: 10px; }
+body.embedded .stream { position: static; min-height: 320px; max-height: none; }
+body.embedded { height: auto; }
+
+@media (max-width: 1100px) {
+  body { height: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .batt > i, .dust > i { transition: none; }
+}

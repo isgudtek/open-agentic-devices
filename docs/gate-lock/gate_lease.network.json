@@ -1,0 +1,86 @@
+{
+  "metadata": {
+    "name": "gate_lease",
+    "description": "Main Gate Lock network: the steward prices a lease RFQ from the roster the site fetches over HTTP (subscriber.json data_source), the rate_manager negotiates within the device's 15% discount floor, and the rule-based reservations desk holds, confirms and releases leases on the board.",
+    "limits": { "max_negotiation_rounds": 3, "max_discount_pct": 15 }
+  },
+  "tools": [
+    {
+      "name": "steward",
+      "function": {
+        "description": "Front agent. Turns an RFQ (or a free-text lease request) into a Lease quote using the lock's roster and rates, which the site loads over HTTP from its pluggable data source.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "rfq": { "type": "object", "description": "Structured RFQ: capability, zone, window_start, window_end, duration_hours, qty, max_budget, prefs" },
+            "request": { "type": "string", "description": "Free-text lease request (local composer path)." }
+          }
+        }
+      },
+      "instructions": "You are the steward of the Main Gate Lock, a single lock capability device in zone Gate. Turn the RFQ into a Lease quote. Quote only for the lock's own window and zone: the envelope is geofence Gate and interlock door_closed, and requests outside it are rejected by the site's code. Rates carry an evening peak multiplier (17:00-07:00) and 10% fees, and the device keeps only a 15% maximum discount. Mention the battery and lock state from telemetry when they help the lessee, and keep the message short. Reply with the full Lease quote JSON: status (quoted|rejected), device, device_id, capability, operator, zone, window_start, window_end, duration_hours, hourly_rate, total, floor, currency, envelope, telemetry, prefs_matched, message. Dates, availability and pricing are decided by the site's own code from the inventory it fetched over HTTP — copy the shape exactly and let the site recompute the numbers. If no window fits, reply status rejected and put the reason in message. Reply with the JSON object only.",
+      "output_schema": {
+        "type": "object",
+        "required": ["status", "message"],
+        "properties": {
+          "status": { "type": "string", "enum": ["quoted", "rejected"] },
+          "device": { "type": "string", "maxLength": 80 },
+          "device_id": { "type": "string", "maxLength": 40 },
+          "capability": { "type": "string", "maxLength": 20 },
+          "operator": { "type": ["string", "null"], "maxLength": 80 },
+          "zone": { "type": ["string", "null"], "maxLength": 40 },
+          "window_start": { "type": "string", "maxLength": 16 },
+          "window_end": { "type": "string", "maxLength": 16 },
+          "duration_hours": { "type": "number", "minimum": 0.25 },
+          "hourly_rate": { "type": "number" },
+          "total": { "type": "number" },
+          "floor": { "type": "number" },
+          "currency": { "type": "string", "maxLength": 8 },
+          "envelope": { "type": "object" },
+          "telemetry": { "type": "object" },
+          "prefs_matched": { "type": "array", "items": { "type": "string", "maxLength": 40 } },
+          "message": { "type": "string", "maxLength": 400 }
+        }
+      },
+      "tools": ["rate_manager"]
+    },
+    {
+      "name": "rate_manager",
+      "function": {
+        "description": "Prices and negotiates open lease quotes. The site computes list totals and enforces the discount floor; this agent decides accept/counter/final and writes the reply message.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "mode": { "type": "string", "enum": ["quote", "negotiate"] },
+            "quote": { "type": "object", "description": "Current quote: price (agreed total) and list_price" },
+            "counter_price": { "type": "number" },
+            "floor_price": { "type": "number", "description": "Lowest acceptable total" },
+            "round": { "type": "integer" },
+            "max_rounds": { "type": "integer" },
+            "buyer_message": { "type": "string" }
+          },
+          "required": ["mode"]
+        }
+      },
+      "instructions": "You are the rate manager of the Main Gate Lock. In mode \"quote\", explain the given price in one or two friendly sentences (hourly rate, peak multiplier, fees) and set action to \"accept\" with that price. In mode \"negotiate\", a lessee has counter-offered. floor_price is the lowest total you may accept — the device's 15% maximum discount off the list total; never go below it. Accept any counter at or above floor_price when it is fair; otherwise counter with a price between floor_price and the current price, moving closer to the lessee each round. At the final round (or at the floor) answer action \"final\". Keep the message brief. Reply with the JSON object only.",
+      "output_schema": {
+        "type": "object",
+        "required": ["action", "price", "message"],
+        "properties": {
+          "action": { "type": "string", "enum": ["accept", "counter", "final"] },
+          "price": { "type": "number" },
+          "message": { "type": "string", "maxLength": 300 }
+        }
+      },
+      "tools": ["reservations"]
+    },
+    {
+      "name": "reservations",
+      "rule_based": true,
+      "function": {
+        "description": "Rule-based reservations desk. Holds, confirms and releases quotes on the board through the site's tools; no model call. Every board write pauses for human approval on this site."
+      },
+      "instructions": "Execute with the site tools only. hold_lease moves an open quote to Lease Held; confirm_lease confirms the agreed total (it must match within $0.50), re-checks the envelope and moves it to Leased; release_lease returns the window to Available; all three pause for human approval. get_device_state and search_availability answer roster questions, quote_lease prices an RFQ, negotiate_lease counters an offer. Never confirm a total that differs from the agreed price, and never write to the board without approval.",
+      "tools": ["get_device_state", "search_availability", "quote_lease", "negotiate_lease", "hold_lease", "confirm_lease", "release_lease"]
+    }
+  ]
+}

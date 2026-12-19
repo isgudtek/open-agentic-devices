@@ -1,0 +1,15 @@
+{
+  "units": [
+    {
+      "id": "gate-a",
+      "label": "Main Gate Lock",
+      "capability": "lock",
+      "zone": "Gate",
+      "base_rate": 5,
+      "envelope": { "geofence": "Gate", "interlock": "door_closed" },
+      "telemetry": { "status": "idle", "battery": 0.88, "last_seen": "just now", "locked": true },
+      "blocked_windows": [],
+      "prefs": ["quiet", "outdoor"]
+    }
+  ]
+}

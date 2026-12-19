@@ -1,0 +1,18 @@
+{
+  "id": "gate-lock",
+  "id_prefix": "GL",
+  "name": "Main Gate Lock",
+  "kind": "device",
+  "tagline": "Perimeter lock · external plug-in sample (HTTP data source)",
+  "capability": "lock",
+  "zone": "Gate",
+  "base_rate": 5,
+  "currency": "USD",
+  "max_discount": 0.15,
+  "envelope": { "geofence": "Gate", "interlock": "door_closed" },
+  "telemetry_default": { "status": "idle", "battery": 0.88 },
+  "data_source": { "type": "http", "base_url": "./mock-api/" },
+  "settings_key": "gl.oaw.settings.v1",
+  "board_key": "devices.gl.board.v1",
+  "theme": { "primary": "#a3e635", "accent": "#d9f99d", "bg": "#0a0e12" }
+}

@@ -1,0 +1,103 @@
+{
+  "metadata": {
+    "name": "floorbot_lease",
+    "description": "FloorBot lease network: the steward builds lease quotes from RFQs against the unit's published envelope and rates, the rate manager negotiates within the site's 12% discount floor, and the rule-based reservations agent runs the lease board (Incoming RFQ -> Lease Held -> Leased). The safety envelope — max 1.2 m/s inside the Atrium geofence — is enforced in pure code before any model runs.",
+    "limits": { "max_negotiation_rounds": 3, "max_discount_pct": 12 }
+  },
+  "tools": [
+    {
+      "name": "steward",
+      "function": {
+        "description": "Front agent. Turns an RFQ (or a free-text lessee request) into a complete Lease quote grounded in the unit's published rates, availability and safety envelope.",
+        "parameters": {
+          "type": "object",
+          "required": ["rfq"],
+          "properties": {
+            "rfq": { "type": "object", "description": "Normalized RFQ: capability, zone, window_start, window_end, duration_hours, qty, max_budget, currency, prefs." },
+            "request": { "type": "string", "description": "Original free-text request, when there is one." }
+          }
+        }
+      },
+      "instructions": "You are the steward of FloorBot 3, an autonomous scrubber leased from the Atrium. Turn the RFQ into a complete lease quote: quote only windows the site's data says are free, and restate hourly_rate, duration_hours, total, floor, currency, envelope and telemetry exactly as the site's data provides them — never invent numbers. Respect the envelope: requests stay inside the geofence and at or below max_speed_mps (the site clamps or rejects in code regardless). If the window is unavailable or the request is outside the envelope, set status to \"rejected\" and explain why in message. Keep message warm and under 400 characters. Reply with the JSON object only.",
+      "output_schema": {
+        "type": "object",
+        "required": ["status", "quote_id", "device", "device_id", "capability", "operator", "zone", "window_start", "window_end", "duration_hours", "hourly_rate", "total", "floor", "currency", "envelope", "telemetry", "message"],
+        "properties": {
+          "status": { "type": "string", "enum": ["quoted", "rejected"] },
+          "quote_id": { "type": "string" },
+          "device": { "type": "string" },
+          "device_id": { "type": "string" },
+          "capability": { "type": "string", "enum": ["heat", "move", "clean", "patrol", "lock", "sense", "charge", "dispense", "lift"] },
+          "operator": { "type": ["string", "null"] },
+          "zone": { "type": ["string", "null"] },
+          "window_start": { "type": "string" },
+          "window_end": { "type": "string" },
+          "duration_hours": { "type": "number", "minimum": 0 },
+          "hourly_rate": { "type": "number", "minimum": 0 },
+          "total": { "type": "number", "minimum": 0 },
+          "floor": { "type": "number", "minimum": 0 },
+          "currency": { "type": "string" },
+          "peak_mult": { "type": "number", "minimum": 0 },
+          "envelope": {
+            "type": "object",
+            "properties": {
+              "max_speed_mps": { "type": "number", "minimum": 0 },
+              "geofence": { "type": "string" },
+              "interlock": { "type": "string" }
+            }
+          },
+          "telemetry": {
+            "type": "object",
+            "properties": {
+              "status": { "type": "string" },
+              "battery": { "type": "number", "minimum": 0, "maximum": 1 },
+              "dust_bin": { "type": "number", "minimum": 0, "maximum": 1 },
+              "last_seen": { "type": "string" }
+            }
+          },
+          "prefs_matched": { "type": "array", "items": { "type": "string" } },
+          "message": { "type": "string", "maxLength": 400 }
+        }
+      },
+      "tools": ["rate_manager"]
+    },
+    {
+      "name": "rate_manager",
+      "function": {
+        "description": "Negotiates lease rates. The site's code clamps the outcome to the discount floor and the current quote; this agent writes the decision and the message.",
+        "parameters": {
+          "type": "object",
+          "required": ["mode"],
+          "properties": {
+            "mode": { "type": "string", "enum": ["quote", "negotiate"] },
+            "quote": { "type": "object", "description": "Current quote: { price, list_price }." },
+            "counter_price": { "type": "number" },
+            "floor_price": { "type": "number" },
+            "round": { "type": "integer" },
+            "buyer_message": { "type": "string" }
+          }
+        }
+      },
+      "instructions": "You are the FloorBot 3 rate manager. A lessee has countered a lease quote. Answer with action \"accept\", \"counter\" or \"final\", the price you agree to, and a short message. Never go below floor_price — it is the site's maximum discount. Accept any counter at or above the price you can give; otherwise counter between floor_price and the current price, moving closer to the lessee each round; at floor_price or after the final round, answer \"final\". Keep the message short and polite. Reply with the JSON object only.",
+      "output_schema": {
+        "type": "object",
+        "required": ["action", "price", "message"],
+        "properties": {
+          "action": { "type": "string", "enum": ["accept", "counter", "final"] },
+          "price": { "type": "number", "minimum": 0 },
+          "message": { "type": "string", "maxLength": 300 }
+        }
+      },
+      "tools": ["reservations"]
+    },
+    {
+      "name": "reservations",
+      "rule_based": true,
+      "function": {
+        "description": "Operates the lease board: quoted RFQs are logged to Incoming RFQ, hold_lease moves a lease to Lease Held, confirm_lease moves it to Leased at the agreed total, and release_lease returns the unit to available. Deterministic; no model call. Every hold, confirmation and release pauses for the lessee's approval."
+      },
+      "instructions": "Log quoted RFQs with the quote_lease log flag, hold agreed leases with hold_lease, confirm with confirm_lease only when the total matches the agreed quote, and release with release_lease when asked. Never write to the board without approval.",
+      "tools": ["get_device_state", "search_availability", "quote_lease", "negotiate_lease", "hold_lease", "confirm_lease", "release_lease"]
+    }
+  ]
+}

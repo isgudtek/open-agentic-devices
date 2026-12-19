@@ -1,0 +1,33 @@
+{
+  "devices": [
+    {
+      "url": "http://localhost:62271/lab-oven/",
+      "name": "Lab Oven A",
+      "capability": "heat",
+      "zone": "Lab 2",
+      "kind": "device"
+    },
+    {
+      "url": "http://localhost:62272/floorbot/",
+      "name": "FloorBot 3",
+      "capability": "clean",
+      "zone": "Atrium",
+      "kind": "device"
+    },
+    {
+      "url": "http://localhost:62273/northwing-ops/",
+      "name": "Northwing Ops",
+      "capability": "lock",
+      "zone": null,
+      "kind": "operator",
+      "controls": ["nw-lock-1", "nw-sensor-4", "nw-vac-2", "nw-arm-1"]
+    },
+    {
+      "url": "http://localhost:62274/gate-lock/",
+      "name": "Main Gate Lock",
+      "capability": "lock",
+      "zone": "Gate",
+      "kind": "device"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "units": [
+    {
+      "id": "fb-3",
+      "label": "FloorBot 3",
+      "capability": "clean",
+      "zone": "Atrium",
+      "base_rate": 18,
+      "envelope": { "max_speed_mps": 1.2, "geofence": "Atrium", "interlock": "none" },
+      "telemetry": { "status": "idle", "battery": 0.86, "last_seen": "just now", "dust_bin": 0.35 },
+      "blocked_windows": ["2027-06-12T07:00/2027-06-12T08:00"],
+      "prefs": ["quiet", "autonomous", "indoor"]
+    }
+  ]
+}

@@ -1,0 +1,201 @@
+{
+  "name": "OpenAgentic Device Directory",
+  "version": "1.0.0",
+  "description": "A lessee-side open agentic directory of independent device sites and service-provider operators. Agents turn a plain-language need into a lease RFQ, discover subscribers from their published agent manifests, compare lease quotes with safety envelopes, negotiate the rate, and always pause for human approval before confirming a lease. Zero backend, zero dependencies.",
+  "profile": "worldwide-agentic-web-mvp-0.2",
+  "endpoint": "https://isgudtek.github.io/open-agentic-devices/device-hub/",
+  "networks": [
+    {
+      "name": "lease_directory",
+      "description": "Discover devices and operators, compare lease quotes, negotiate and approve leases.",
+      "front_man": "intake_agent",
+      "hocon": "device_hub.network.json"
+    }
+  ],
+  "default_network": "lease_directory",
+  "capabilities": [
+    "device.lease",
+    "device.discovery"
+  ],
+  "agents": [
+    {
+      "name": "intake_agent",
+      "role": "Plain-language need -> Lease RFQ"
+    },
+    {
+      "name": "discovery_agent",
+      "role": "Directory -> shortlist of subscribers (≤4)"
+    },
+    {
+      "name": "planner_agent",
+      "role": "Compare quotes, negotiate within budget, request approval"
+    }
+  ],
+  "tools": [
+    {
+      "name": "discover_devices",
+      "effect": "read",
+      "requires_approval": false,
+      "rpc_callable": false,
+      "description": "Fetch registered subscriber manifests (consent first) and check device.lease capability.",
+      "input_schema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "request_lease_quote",
+      "effect": "read",
+      "requires_approval": false,
+      "rpc_callable": true,
+      "description": "RPC quote_lease on a shortlisted subscriber with log:false (comparison; no board write).",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "device_url",
+          "rfq"
+        ],
+        "properties": {
+          "device_url": {
+            "type": "string"
+          },
+          "rfq": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "name": "send_counter_offer",
+      "effect": "read",
+      "requires_approval": false,
+      "rpc_callable": true,
+      "description": "RPC negotiate_lease on an open quote. Max 3 rounds; never above budget.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "device_url",
+          "quote_id",
+          "counter_price"
+        ],
+        "properties": {
+          "device_url": {
+            "type": "string"
+          },
+          "quote_id": {
+            "type": "string"
+          },
+          "counter_price": {
+            "type": "number"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "confirm_lease",
+      "effect": "write",
+      "requires_approval": true,
+      "rpc_callable": true,
+      "description": "RPC confirm_lease on the chosen subscriber (the subscriber owns the irreversible approval).",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "device_url",
+          "quote_id",
+          "total"
+        ],
+        "properties": {
+          "device_url": {
+            "type": "string"
+          },
+          "quote_id": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number"
+          },
+          "max_budget": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "list_leases",
+      "effect": "read",
+      "requires_approval": false,
+      "rpc_callable": false,
+      "description": "Local lease orders stored in this browser.",
+      "input_schema": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ],
+  "rpc": {
+    "transport": "window.postMessage",
+    "request": "OAW_RPC_REQUEST",
+    "response": "OAW_RPC_RESPONSE",
+    "event": "OAW_RPC_EVENT",
+    "methods": [
+      "ping",
+      "manifest",
+      "getState",
+      "run",
+      "callTool"
+    ],
+    "trusted_origins": [],
+    "consent": "Origins not listed in trusted_origins are asked for once. Every lease confirm still pauses for approval on the subscriber's site."
+  },
+  "window_api": "window.OpenAgenticWeb",
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "llm": {
+    "providers": [
+      {
+        "id": "otari",
+        "label": "Mozilla Otari Gateway (BYOK)",
+        "base_url": "https://api.otari.ai/api/v1",
+        "eu_base_url": "https://eu.api.otari.ai/api/v1",
+        "model_format": "provider:model"
+      },
+      {
+        "id": "nano",
+        "label": "Gemini Nano (Chrome Prompt API)",
+        "fallback": "Gemini Nano (Local Sim), labeled simulated"
+      },
+      {
+        "id": "hybrid",
+        "label": "Hybrid Auto: Nano local, Otari cloud fallback"
+      },
+      {
+        "id": "demo",
+        "label": "Demo Mode (deterministic, no key)"
+      }
+    ],
+    "note": "Visitors choose the provider. Keys stay in the visitor's browser on this origin."
+  },
+  "peers": {
+    "devices": [
+      "https://isgudtek.github.io/open-agentic-devices/lab-oven",
+      "https://isgudtek.github.io/open-agentic-devices/floorbot",
+      "https://isgudtek.github.io/open-agentic-devices/northwing-ops",
+      "https://isgudtek.github.io/open-agentic-devices/gate-lock"
+    ],
+    "discovery": "GET <device>/agent-manifest.json or /.well-known/agent-manifest.json",
+    "required_capability": "device.lease"
+  },
+  "peer_policy": {
+    "mode": "open",
+    "inbound": "postMessage RPC with origin checks",
+    "outbound": "none"
+  }
+}

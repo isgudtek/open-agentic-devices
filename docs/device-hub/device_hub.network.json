@@ -1,0 +1,225 @@
+{
+  "metadata": {
+    "name": "lease_directory",
+    "description": "OpenAgentic Device Directory: turns a plain-language need into a lease RFQ, discovers devices and operators through their published agent manifests, compares lease quotes with safety envelopes, negotiates the rate, and asks the human to approve the lease. Confirming always pauses for approval.",
+    "limits": {
+      "max_negotiation_rounds": 3
+    }
+  },
+  "tools": [
+    {
+      "name": "intake_agent",
+      "function": {
+        "description": "Front agent. Extracts a structured lease request for quote (RFQ) from the lessee's plain-language need.",
+        "parameters": {
+          "type": "object",
+          "required": [
+            "request"
+          ],
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The lease request in plain language."
+            }
+          }
+        },
+        "instructions": "Extract a lease RFQ from the request. capability is one of heat, move, clean, patrol, lock, sense, charge, dispense, lift (or null). zone is the location (null if unclear). window_start and window_end are YYYY-MM-DDTHH:MM (null if not given). duration_hours is a number. qty is a number (1 if not given). max_budget is USD or null. currency is \"USD\". prefs lists tags such as quiet, autonomous, indoor, outdoor, night; do not invent any. Reply with the JSON object only.",
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "capability",
+            "zone",
+            "window_start",
+            "window_end",
+            "duration_hours",
+            "qty",
+            "max_budget",
+            "currency",
+            "prefs"
+          ],
+          "properties": {
+            "capability": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "enum": [
+                "heat",
+                "move",
+                "clean",
+                "patrol",
+                "lock",
+                "sense",
+                "charge",
+                "dispense",
+                "lift",
+                null
+              ]
+            },
+            "zone": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 40
+            },
+            "window_start": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "window_end": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "duration_hours": {
+              "type": "number",
+              "minimum": 0
+            },
+            "qty": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "max_budget": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "currency": {
+              "type": "string"
+            },
+            "prefs": {
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "tools": [
+        "discovery_agent"
+      ],
+      "instructions": "Extract a lease RFQ from the request. capability is one of heat, move, clean, patrol, lock, sense, charge, dispense, lift (or null). zone is the location (null if unclear). window_start and window_end are YYYY-MM-DDTHH:MM (null if not given). duration_hours is a number. qty is a number (1 if not given). max_budget is USD or null. currency is \"USD\". prefs lists tags such as quiet, autonomous, indoor, outdoor, night; do not invent any. Reply with the JSON object only."
+    },
+    {
+      "name": "discovery_agent",
+      "function": {
+        "description": "Reads the registered devices and operators and shortlists the ones that should quote this lease.",
+        "parameters": {
+          "type": "object",
+          "required": [
+            "rfq",
+            "devices"
+          ],
+          "properties": {
+            "rfq": {
+              "type": "object"
+            },
+            "devices": {
+              "type": "array"
+            }
+          }
+        },
+        "instructions": "Shortlist the subscribers that should quote this RFQ, so the lessee can compare offers. Only use URLs from the given list, at most 4. Prefer sites whose capabilities include rfq.capability, that serve rfq.zone, and that list matching prefs; keep sites that match none of those only when nothing better is available. Operators can fulfil more than one unit. Reply with {\"shortlist\": [<urls from the list>], \"reason\": <one sentence>} and nothing else. Reply with the JSON object only.",
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "shortlist",
+            "reason"
+          ],
+          "properties": {
+            "shortlist": {
+              "type": "array",
+              "maxItems": 4,
+              "items": {
+                "type": "string"
+              }
+            },
+            "reason": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        }
+      },
+      "tools": [
+        "discover_devices",
+        "planner_agent"
+      ],
+      "instructions": "Shortlist the subscribers that should quote this RFQ, so the lessee can compare offers. Only use URLs from the given list, at most 4. Prefer sites whose capabilities include rfq.capability, that serve rfq.zone, and that list matching prefs; keep sites that match none of those only when nothing better is available. Operators can fulfil more than one unit. Reply with {\"shortlist\": [<urls from the list>], \"reason\": <one sentence>} and nothing else. Reply with the JSON object only."
+    },
+    {
+      "name": "planner_agent",
+      "function": {
+        "description": "Collects lease quotes from the shortlisted subscribers, lets the lessee choose one, negotiates if over budget, and asks the lessee to approve the lease.",
+        "parameters": {
+          "type": "object",
+          "required": [
+            "rfq",
+            "quote",
+            "round"
+          ],
+          "properties": {
+            "rfq": {
+              "type": "object"
+            },
+            "quote": {
+              "type": "object"
+            },
+            "round": {
+              "type": "integer"
+            },
+            "history": {
+              "type": "array"
+            }
+          }
+        },
+        "instructions": "You negotiate for the lessee. You get the RFQ (with max_budget), the subscriber's current lease quote (with total) and the round number (max 3). If the total is at or below max_budget, accept. If above, counter starting somewhat below the budget in round 1 and move to at most max_budget later. Never offer more than max_budget. If the subscriber says the offer is final and it is still above budget, walk away. Keep the message to one short, polite sentence. Reply with {\"action\": \"accept\" | \"counter\" | \"walk_away\", \"counter_price\": <number or null>, \"message\": <string>} and nothing else. Reply with the JSON object only.",
+        "output_schema": {
+          "type": "object",
+          "required": [
+            "action",
+            "message"
+          ],
+          "properties": {
+            "action": {
+              "type": "string",
+              "enum": [
+                "accept",
+                "counter",
+                "walk_away"
+              ]
+            },
+            "counter_price": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "message": {
+              "type": "string",
+              "maxLength": 300
+            }
+          }
+        }
+      },
+      "tools": [
+        "request_lease_quote",
+        "send_counter_offer",
+        "confirm_lease",
+        "https://isgudtek.github.io/open-agentic-devices/lab-oven/oven_lease",
+        "https://isgudtek.github.io/open-agentic-devices/floorbot/floorbot_lease",
+        "https://isgudtek.github.io/open-agentic-devices/northwing-ops/northwing_fleet",
+        "https://isgudtek.github.io/open-agentic-devices/gate-lock/gate_lease"
+      ],
+      "instructions": "You negotiate for the lessee. You get the RFQ (with max_budget), the subscriber's current lease quote (with total) and the round number (max 3). If the total is at or below max_budget, accept. If above, counter starting somewhat below the budget in round 1 and move to at most max_budget later. Never offer more than max_budget. If the subscriber says the offer is final and it is still above budget, walk away. Keep the message to one short, polite sentence. Reply with {\"action\": \"accept\" | \"counter\" | \"walk_away\", \"counter_price\": <number or null>, \"message\": <string>} and nothing else. Reply with the JSON object only."
+    }
+  ]
+}

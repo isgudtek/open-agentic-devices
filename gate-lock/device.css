@@ -1,0 +1,66 @@
+/* Main Gate Lock — site styles on top of shared/device-ui.css. */
+
+/* hero: lime glow behind the roster note */
+.hero-panel {
+  background:
+    radial-gradient(900px 240px at 92% -30%, color-mix(in srgb, var(--dev-lime) 12%, transparent), transparent 62%),
+    var(--dev-panel);
+}
+.heroinfo { display: grid; gap: 8px; align-content: center; min-width: 0; }
+.heroinfo h2 { margin: 0; font-size: 27px; letter-spacing: -.03em; font-weight: 750; }
+.dsource { margin: 0; font-family: var(--dev-mono); font-size: 11.5px; }
+.dsource code, .seam code { color: var(--dev-lime); font-family: var(--dev-mono); }
+.seam { margin: 0; line-height: 1.5; }
+
+/* lock glyph */
+.lockglyph {
+  flex: none; width: 112px; height: 112px; border-radius: 24px;
+  display: grid; place-items: center;
+  background: color-mix(in srgb, var(--dev-lime) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dev-lime) 35%, transparent);
+  box-shadow: 0 0 44px color-mix(in srgb, var(--dev-lime) 16%, transparent);
+}
+.lockglyph svg { width: 62px; height: 62px; }
+.lockglyph .shackle { stroke: var(--dev-lime); fill: none; }
+.lockglyph .body { fill: var(--dev-lime); }
+.lockglyph .hole { fill: var(--dev-bg); }
+.lockglyph .stem { stroke: var(--dev-bg); fill: none; }
+
+/* telemetry + battery under the hero head */
+.hero-panel .tele { border-top: 1px dashed var(--dev-line); padding-top: 8px; margin-top: 4px; }
+.hero-panel .batt { margin-top: 6px; }
+#battFill { width: 0; transition: width .3s ease-out; }
+
+/* quote request form */
+.composer .oaw-row input { flex: 1; }
+.qgrid input { width: 100%; }
+
+/* quote card */
+.quote { display: grid; gap: 10px; border-top: 1px dashed var(--dev-line); padding-top: 12px; }
+.quote p { margin: 0; }
+.qhead { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; }
+.qprice {
+  margin: 2px 0 0; font-family: var(--dev-num); font-variant-numeric: tabular-nums;
+  font-size: 34px; font-weight: 700; line-height: 1; letter-spacing: -.03em; color: var(--dev-lime);
+}
+.qkv { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0; font-size: 13px; }
+.qkv dt { color: var(--dev-muted); }
+.qkv dd { margin: 0; font-weight: 600; font-family: var(--dev-mono); font-size: 12.5px; }
+.qmsg { font-style: italic; color: color-mix(in srgb, var(--dev-lime) 55%, var(--dev-ink)); }
+.qhist { margin: 0; padding-left: 18px; font-size: 12.5px; display: grid; gap: 2px; color: var(--dev-muted); }
+.qhist .lessee { color: var(--dev-blue); }
+.qhist .device { color: var(--dev-lime); }
+
+/* board cards */
+.board .bcard p { margin: 0; }
+.board .bcard .btitle { font-size: 13px; font-weight: 700; }
+.board .bcard .bmeta { font-size: 11.5px; color: var(--dev-muted); font-family: var(--dev-mono); }
+
+/* embedded in the directory's split view */
+body.embedded .layout { grid-template-columns: 1fr; }
+body.embedded #manifestBtn { display: none; }
+body.embedded .lockglyph { width: 84px; height: 84px; border-radius: 18px; }
+body.embedded .lockglyph svg { width: 46px; height: 46px; }
+
+@media (max-width: 720px) { .lockglyph { display: none; } }
+@media (prefers-reduced-motion: reduce) { .lockglyph { box-shadow: none; } }

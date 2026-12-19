@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="oaw-build" content="da7325ed35">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Main Gate Lock — open agentic device (sample)</title>
+  <meta name="description" content="External plug-in sample for the open agentic device directory: Main Gate Lock publishes the same manifest, network and lease tools as the first-party devices, but fetches its roster and rates over HTTP through the pluggable DataSource seam.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+  <link rel="alternate" type="application/json" href="agent-manifest.json" title="Agent manifest">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0e12'/%3E%3Cpath d='M10 15v-3a6 6 0 0 1 12 0v3' stroke='%23a3e635' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3Crect x='8' y='15' width='16' height='11' rx='2.5' fill='%23a3e635'/%3E%3Ccircle cx='16' cy='20' r='1.8' fill='%230a0e12'/%3E%3Cpath d='M16 21.5v2.6' stroke='%230a0e12' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="shared/oaw-ui.css?v=da7325ed35">
+  <link rel="stylesheet" href="shared/device-ui.css?v=da7325ed35">
+  <link rel="stylesheet" href="device.css?v=da7325ed35">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <h1 id="deviceName">Main Gate Lock</h1>
+        <p id="deviceTag" class="sub">Perimeter lock · external plug-in sample (HTTP data source)</p>
+      </div>
+    </div>
+    <div class="actions">
+      <span id="pill" class="oaw-pill" role="status" aria-live="polite">Loading…</span>
+      <button id="manifestBtn" class="oaw-btn" type="button">Manifest Inspector</button>
+      <button id="settingsBtn" class="oaw-btn" type="button">Model settings</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main class="main">
+      <section class="panel hero-panel" aria-label="Device overview">
+        <div class="hero-head">
+          <div class="heroinfo">
+            <p id="zoneKicker" class="qkicker"></p>
+            <h2 id="heroName">Main Gate Lock</h2>
+            <p id="heroMeta" class="hero-meta"></p>
+            <div id="caps" class="caps" aria-label="Capabilities"></div>
+            <p id="dsource" class="dsource oaw-muted small"></p>
+            <p class="oaw-muted small seam">This sample's point: roster and rates are fetched over HTTP from <code>./mock-api/</code> through the pluggable DataSource seam — point <code>subscriber.json</code>'s <code>data_source</code> at any JSON API and the site keeps working, no code change.</p>
+          </div>
+          <div class="lockglyph" aria-hidden="true">
+            <svg viewBox="0 0 64 64" role="img">
+              <path class="shackle" d="M21 30v-8a11 11 0 0 1 22 0v8" stroke-width="5" stroke-linecap="round"/>
+              <rect class="body" x="13" y="30" width="38" height="26" rx="6"/>
+              <circle class="hole" cx="32" cy="41" r="4"/>
+              <path class="stem" d="M32 44v6" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+        <div id="teleStrip" class="tele" aria-label="Telemetry"></div>
+        <div class="batt" aria-hidden="true"><i id="battFill"></i></div>
+      </section>
+
+      <section class="panel" aria-label="Safety envelope">
+        <h2 class="ph">Safety envelope <span class="oaw-muted">enforced in pure code — the model cannot talk past it</span></h2>
+        <div id="envelope" class="env"></div>
+        <p class="oaw-muted small">quote_lease clamps every request into this envelope; confirm_lease re-checks it before anything is written to the board.</p>
+      </section>
+
+      <section class="panel" aria-label="Lease quote request">
+        <h2 class="ph">Ask the steward</h2>
+        <form id="composer" class="composer" autocomplete="off">
+          <label for="ask">Lease request — device, window, budget</label>
+          <div class="oaw-row">
+            <input id="ask" type="text" maxlength="300" data-agent-check="input" placeholder="e.g. lock the gate 2027-06-12 22:00 to 23:30, budget $20" required>
+          </div>
+          <div class="qgrid">
+            <label for="window_start">Window start
+              <input id="window_start" type="datetime-local">
+            </label>
+            <label for="window_end">Window end
+              <input id="window_end" type="datetime-local">
+            </label>
+          </div>
+          <div class="oaw-row">
+            <button id="askBtn" class="oaw-btn primary" type="submit" data-agent-check="send">Run quote</button>
+          </div>
+          <div id="examples" class="chips" aria-label="Example requests"></div>
+        </form>
+        <div id="quote" class="quote" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" aria-label="Lease board">
+        <h2 class="ph">Lease board</h2>
+        <div class="board">
+          <div class="col" data-col="Incoming RFQ"><h3>Incoming RFQ <span class="count">0</span></h3><ul class="cards"></ul></div>
+          <div class="col" data-col="Lease Held"><h3>Lease Held <span class="count">0</span></h3><ul class="cards"></ul></div>
+          <div class="col" data-col="Leased"><h3>Leased <span class="count">0</span></h3><ul class="cards"></ul></div>
+        </div>
+        <p class="oaw-muted small">Comparison quotes (log:false) write nothing. Holds and confirmations pause for your approval on this page, including requests that arrive from the directory on another origin.</p>
+      </section>
+    </main>
+
+    <aside id="stream" class="oaw-stream stream" aria-label="Agent Network Execution Stream"></aside>
+  </div>
+
+  <script type="module" src="app.js?v=da7325ed35"></script>
+</body>
+</html>

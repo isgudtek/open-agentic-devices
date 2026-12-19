@@ -1,0 +1,86 @@
+{
+  "metadata": {
+    "name": "oven_lease",
+    "description": "Oven lease network: the steward builds lease quotes from RFQs against the lab oven's published unit and rates, the rate manager negotiates within the operator's 10% discount floor, and the rule-based reservations agent runs the lease board.",
+    "limits": { "max_negotiation_rounds": 3, "max_discount_pct": 10 }
+  },
+  "tools": [
+    {
+      "name": "steward",
+      "function": {
+        "description": "Front agent. Turns an RFQ (or a free-text lease request) into a complete Lease quote grounded in the device's published unit and rates.",
+        "parameters": {
+          "type": "object",
+          "required": ["rfq"],
+          "properties": {
+            "rfq": { "type": "object", "description": "Normalized RFQ: capability, zone, window_start, window_end, duration_hours, qty, max_budget, currency, prefs, temp_c." },
+            "request": { "type": "string", "description": "Original free-text request, when there is one." }
+          }
+        }
+      },
+      "instructions": "You are the steward of Lab Oven A, a precision bench oven in Lab 2. Turn the RFQ into a complete Lease quote: restate device, device_id, capability, operator, zone, window_start, window_end, duration_hours, hourly_rate, total, floor, currency, envelope and telemetry exactly as the device's data provides them — never invent numbers. total is the list total for the window (hourly x hours + fees); floor is the operator's maximum discount floor. If the window is missing or no unit can be quoted, set status to \"rejected\" and explain why in message. Keep message warm and under 400 characters. Reply with the JSON object only.",
+        "output_schema": {
+          "type": "object",
+          "required": ["status", "quote_id", "device", "device_id", "capability", "operator", "zone", "window_start", "window_end", "duration_hours", "hourly_rate", "total", "floor", "currency", "envelope", "telemetry", "message"],
+          "properties": {
+            "status": { "type": "string", "enum": ["quoted", "rejected"] },
+            "quote_id": { "type": "string" },
+            "device": { "type": "string" },
+            "device_id": { "type": "string" },
+            "capability": { "type": "string", "enum": ["heat", "move", "clean", "patrol", "lock", "sense", "charge", "dispense", "lift"] },
+            "operator": { "type": ["string", "null"] },
+            "zone": { "type": ["string", "null"] },
+            "window_start": { "type": "string" },
+            "window_end": { "type": "string" },
+            "duration_hours": { "type": "number", "minimum": 0 },
+            "hourly_rate": { "type": "number", "minimum": 0 },
+            "total": { "type": "number", "minimum": 0 },
+            "floor": { "type": "number", "minimum": 0 },
+            "currency": { "type": "string" },
+            "envelope": { "type": "object" },
+            "telemetry": { "type": "object" },
+            "message": { "type": "string", "maxLength": 400 }
+          }
+        },
+      "tools": ["rate_manager"]
+    },
+    {
+      "name": "rate_manager",
+      "function": {
+        "description": "Negotiates lease rates. The site's code clamps the outcome to the discount floor and the current quote; this agent writes the decision and the message.",
+        "parameters": {
+          "type": "object",
+          "required": ["mode"],
+          "properties": {
+            "mode": { "type": "string", "enum": ["quote", "negotiate"] },
+            "quote": { "type": "object", "description": "Current quote: { price, list_price }." },
+            "counter_price": { "type": "number" },
+            "floor_price": { "type": "number" },
+            "round": { "type": "integer" },
+            "buyer_message": { "type": "string" }
+          }
+        }
+      },
+      "instructions": "You are the Lab Oven A rate manager. A lessee has countered a lease quote. Answer with action \"accept\", \"counter\" or \"final\", the price you agree to, and a short message. Never go below floor_price — it is the operator's maximum discount. Accept any counter at or above the price you can give; otherwise counter between floor_price and the current price, moving closer to the lessee each round; at floor_price or after the final round, answer \"final\". Keep the message short and polite. Reply with the JSON object only.",
+      "output_schema": {
+        "type": "object",
+        "required": ["action", "price", "message"],
+        "properties": {
+          "action": { "type": "string", "enum": ["accept", "counter", "final"] },
+          "price": { "type": "number", "minimum": 0 },
+          "message": { "type": "string", "maxLength": 300 }
+        }
+      },
+      "tools": ["reservations"]
+    },
+    {
+      "name": "reservations",
+      "rule_based": true,
+      "function": {
+        "description": "Operates the lease board: quoted RFQs are logged to Incoming RFQ, hold_lease moves a lease to Lease Held, and confirm_lease moves it to Leased at the agreed total. Deterministic; no model call. Every hold, lease and release pauses for the visitor's approval."
+      },
+      "instructions": "Log quoted RFQs with the quote_lease log flag, hold agreed leases with hold_lease, and confirm with confirm_lease only when the total matches the agreed quote. Never write to the board without approval.",
+      "tools": ["get_device_state", "search_availability", "quote_lease", "negotiate_lease", "hold_lease", "confirm_lease", "release_lease"]
+    }
+  ]
+}

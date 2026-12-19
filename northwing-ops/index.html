@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Northwing Ops — open agentic operator</title>
+  <meta name="description" content="A service-provider operator over four units: agents build lease quotes from RFQs against the live roster, clamp every request into each unit's safety envelope, negotiate within the operator's 12% floor, and run the lease board — in your browser.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+  <link rel="alternate" type="application/json" href="agent-manifest.json" title="Agent manifest">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e12'/%3E%3Cpath d='M8 21l4-9 4 6 4-11 4 14' stroke='%2360a5fa' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="shared/oaw-ui.css">
+  <link rel="stylesheet" href="shared/device-ui.css">
+  <link rel="stylesheet" href="device.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <h1 id="siteName">Northwing Ops</h1>
+        <p id="siteSub" class="sub">Service provider · open agentic operator</p>
+      </div>
+    </div>
+    <div class="actions">
+      <span id="pill" class="oaw-pill" role="status" aria-live="polite">Loading…</span>
+      <button id="manifestBtn" class="oaw-btn" type="button">Manifest Inspector</button>
+      <button id="settingsBtn" class="oaw-btn" type="button">Model settings</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main class="main">
+      <section class="panel hero" aria-label="Operator">
+        <div class="hero-head">
+          <div>
+            <p class="qkicker" id="heroKind">Service provider operator</p>
+            <h2 id="heroName">Northwing Ops</h2>
+            <p class="hero-meta">
+              <span class="kind operator" id="heroBadge">operator</span>
+              <span id="heroControls">controls 4 units</span>
+              <span id="heroZones" class="oaw-muted"></span>
+            </p>
+          </div>
+          <div class="hero-score"><strong id="heroUnits">4</strong><span>units</span></div>
+        </div>
+        <div class="caps" id="heroCaps" aria-label="Capabilities"></div>
+      </section>
+
+      <section class="panel" aria-label="Unit roster">
+        <h2 class="ph">Roster <span id="rosterCount" class="oaw-muted"></span></h2>
+        <div id="roster" class="roster"></div>
+        <p class="oaw-muted small">Per-unit state is units.json telemetry plus this browser's lease board. Maintenance and offline units are never quoted.</p>
+      </section>
+
+      <section class="panel" aria-label="Envelope notes">
+        <h2 class="ph">Envelope notes</h2>
+        <p class="oaw-muted small">Envelope is law. <code>quote_lease</code> clamps each request into the chosen unit's envelope and rejects out-of-envelope asks; <code>confirm_lease</code> re-checks envelope and total (± $0.50) before anything moves to Leased.</p>
+        <div id="envNotes" class="env-notes"></div>
+      </section>
+
+      <section class="panel" aria-label="Quote request">
+        <h2 class="ph">Request a lease quote</h2>
+        <form id="quoteForm" class="composer" autocomplete="off">
+          <label for="ask">Ask the dispatcher</label>
+          <div class="oaw-row">
+            <input id="ask" type="text" maxlength="400" data-agent-check="input" placeholder="e.g. clean the atrium 2027-06-13 09:00 to 11:00, quiet, budget $40">
+          </div>
+          <div class="qgrid">
+            <label for="windowStart">Window start
+              <input id="windowStart" type="datetime-local" required>
+            </label>
+            <label for="windowEnd">Window end
+              <input id="windowEnd" type="datetime-local" required>
+            </label>
+            <label for="capability">Capability
+              <select id="capability">
+                <option value="">any</option>
+                <option value="lock">lock</option>
+                <option value="sense">sense</option>
+                <option value="clean">clean</option>
+                <option value="lift">lift</option>
+              </select>
+            </label>
+          </div>
+          <div class="oaw-row">
+            <button id="runQuote" class="oaw-btn primary" type="submit" data-agent-check="send">Run quote</button>
+          </div>
+          <div id="examples" class="chips" aria-label="Examples"></div>
+        </form>
+        <div id="quote" class="quote" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" aria-label="Lease board">
+        <h2 class="ph">Lease board</h2>
+        <div class="board">
+          <div class="col" data-col="Incoming RFQ"><h3>Incoming RFQ <span class="count">0</span></h3><ul class="cards"></ul></div>
+          <div class="col" data-col="Lease Held"><h3>Lease Held <span class="count">0</span></h3><ul class="cards"></ul></div>
+          <div class="col" data-col="Leased"><h3>Leased <span class="count">0</span></h3><ul class="cards"></ul></div>
+        </div>
+        <p class="oaw-muted small">Holds and leases pause for your approval — including requests from booking-hub agents on other sites. Comparison quotes (log: false) are never written here.</p>
+      </section>
+    </main>
+
+    <aside id="stream" class="oaw-stream stream" aria-label="Agent Network Execution Stream"></aside>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

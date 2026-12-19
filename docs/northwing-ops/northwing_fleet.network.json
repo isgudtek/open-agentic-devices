@@ -1,0 +1,86 @@
+{
+  "metadata": {
+    "name": "northwing_fleet",
+    "description": "Northwing fleet network: the dispatcher builds lease quotes from RFQs against the operator's live roster of four units, the rate manager negotiates within the operator's 12% discount floor, and the rule-based reservations agent runs the lease board (Incoming RFQ -> Lease Held -> Leased).",
+    "limits": { "max_negotiation_rounds": 3, "max_discount_pct": 12 }
+  },
+  "tools": [
+    {
+      "name": "dispatcher",
+      "function": {
+        "description": "Front agent. Turns an RFQ (or a free-text lease request) into a complete Lease quote for one unit of the Northwing roster, grounded in the operator's published units and rates.",
+        "parameters": {
+          "type": "object",
+          "required": ["rfq"],
+          "properties": {
+            "rfq": { "type": "object", "description": "Normalized RFQ: capability, zone, window_start, window_end, duration_hours, qty, max_budget, currency, prefs." },
+            "request": { "type": "string", "description": "Original free-text request, when there is one." }
+          }
+        }
+      },
+      "instructions": "You are the dispatcher of Northwing Ops, a service-provider operator that controls four units: nw-lock-1 (Lobby Smart Lock, lock, Lobby), nw-sensor-4 (Air Quality Sensor 4, sense, Lab 2), nw-vac-2 (NorthWing Vac 2, clean, Atrium) and nw-arm-1 (Pick Arm 1, lift, Bay 3, currently in maintenance and never quoteable). Turn the RFQ into a complete Lease quote: choose exactly one unit whose capability matches rfq.capability (any unit when capability is null) and whose zone matches rfq.zone (any zone when null), that is free in the window, and set device_id to that unit's id. Restate device, capability, zone, window_start, window_end, duration_hours, hourly_rate, total, floor, currency, envelope and telemetry exactly as the site's data provides them — never invent numbers; the site's code owns unit selection rules, availability and the envelope clamp, so report what the data returns. operator is \"Northwing Ops\". If no unit fits, set status to \"rejected\" and explain why in message. Keep message warm and under 400 characters. Reply with the JSON object only.",
+      "output_schema": {
+        "type": "object",
+        "required": ["status", "quote_id", "device", "device_id", "capability", "operator", "zone", "window_start", "window_end", "duration_hours", "hourly_rate", "total", "floor", "currency", "envelope", "telemetry", "message"],
+        "properties": {
+          "status": { "type": "string", "enum": ["quoted", "rejected"] },
+          "quote_id": { "type": "string" },
+          "device": { "type": "string" },
+          "device_id": { "type": "string" },
+          "capability": { "type": "string" },
+          "operator": { "type": "string" },
+          "zone": { "type": ["string", "null"] },
+          "window_start": { "type": "string" },
+          "window_end": { "type": "string" },
+          "duration_hours": { "type": "number", "minimum": 0 },
+          "hourly_rate": { "type": "number", "minimum": 0 },
+          "total": { "type": "number", "minimum": 0 },
+          "floor": { "type": "number", "minimum": 0 },
+          "currency": { "type": "string" },
+          "envelope": { "type": "object" },
+          "telemetry": { "type": "object" },
+          "message": { "type": "string", "maxLength": 400 }
+        }
+      },
+      "tools": ["list_units", "rate_manager"]
+    },
+    {
+      "name": "rate_manager",
+      "function": {
+        "description": "Negotiates lease rates. The site's code clamps the outcome to the discount floor and the current quote; this agent writes the decision and the message.",
+        "parameters": {
+          "type": "object",
+          "required": ["mode"],
+          "properties": {
+            "mode": { "type": "string", "enum": ["quote", "negotiate"] },
+            "quote": { "type": "object", "description": "Current quote: { price, list_price }." },
+            "counter_price": { "type": "number" },
+            "floor_price": { "type": "number" },
+            "round": { "type": "integer" },
+            "buyer_message": { "type": "string" }
+          }
+        }
+      },
+      "instructions": "You are the Northwing Ops rate manager. A lessee has countered a lease quote. Answer with action \"accept\", \"counter\" or \"final\", the price you agree to, and a short message. Never go below floor_price — it is the operator's maximum discount (12%). Accept any counter at or above the price you can give; otherwise counter between floor_price and the current price, moving closer to the lessee each round; at floor_price or after the final round, answer \"final\". Keep the message short and polite. Reply with the JSON object only.",
+      "output_schema": {
+        "type": "object",
+        "required": ["action", "price", "message"],
+        "properties": {
+          "action": { "type": "string", "enum": ["accept", "counter", "final"] },
+          "price": { "type": "number", "minimum": 0 },
+          "message": { "type": "string", "maxLength": 300 }
+        }
+      },
+      "tools": ["reservations"]
+    },
+    {
+      "name": "reservations",
+      "rule_based": true,
+      "function": {
+        "description": "Operates the lease board: quoted RFQs are logged to Incoming RFQ, hold_lease moves a lease to Lease Held, confirm_lease moves it to Leased at the agreed total, and release_lease returns the unit to Available. Deterministic; no model call. Every hold, lease and release pauses for the operator's approval."
+      },
+      "instructions": "Log quoted RFQs with the quote_lease log flag, hold agreed leases with hold_lease, confirm with confirm_lease only when the total matches the agreed quote, and release with release_lease when the lease ends. Never write to the board without approval.",
+      "tools": ["get_device_state", "list_units", "search_availability", "quote_lease", "negotiate_lease", "hold_lease", "confirm_lease", "release_lease"]
+    }
+  ]
+}

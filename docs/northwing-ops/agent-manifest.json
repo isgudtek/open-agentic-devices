@@ -1,0 +1,251 @@
+{
+  "name": "Northwing Ops",
+  "version": "1.0.0",
+  "description": "A service-provider operator controlling four units (lock, sense, clean, lift) across Lobby, Lab 2, Atrium and Bay 3. Its dispatcher builds lease quotes from RFQs against the live roster, clamps every request into each unit's safety envelope, negotiates within a 12% discount floor, and runs the lease board (Incoming RFQ -> Lease Held -> Leased). Other agentic sites request quotes and confirm leases over window.postMessage.",
+  "profile": "worldwide-agentic-web-mvp-0.2",
+  "endpoint": "https://isgudtek.github.io/open-agentic-devices/northwing-ops/",
+  "networks": [
+    {
+      "name": "northwing_fleet",
+      "description": "Quote, negotiate and lease units from the Northwing Ops fleet roster.",
+      "front_man": "dispatcher",
+      "hocon": "northwing_fleet.network.json"
+    }
+  ],
+  "default_network": "northwing_fleet",
+  "capabilities": [
+    "device.lease",
+    "device.fleet",
+    "lock",
+    "sense",
+    "clean",
+    "lift"
+  ],
+  "agents": [
+    {
+      "name": "dispatcher",
+      "role": "RFQ -> Lease quote (unit from the roster, hourly rate, total, floor, envelope, telemetry)"
+    },
+    {
+      "name": "rate_manager",
+      "role": "accept | counter | final on counter-offers, never below the 12% floor"
+    },
+    {
+      "name": "reservations",
+      "role": "Rule-based board: Incoming RFQ -> Lease Held -> Leased"
+    }
+  ],
+  "tools": [
+    {
+      "name": "get_device_state",
+      "effect": "read",
+      "requires_approval": false,
+      "rpc_callable": true,
+      "description": "Operator profile, full roster with per-unit state, rates and board columns for grounding.",
+      "input_schema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "list_units",
+      "effect": "read",
+      "requires_approval": false,
+      "rpc_callable": true,
+      "description": "Operator-only extra: every unit with its live state (idle/maintenance/offline, held, leased), battery and envelope.",
+      "input_schema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "search_availability",
+      "effect": "read",
+      "requires_approval": false,
+      "rpc_callable": true,
+      "description": "Units free for a window, with hourly and total rates and the reason any unit is not.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "window_start",
+          "window_end"
+        ],
+        "properties": {
+          "window_start": {
+            "type": "string",
+            "description": "YYYY-MM-DDTHH:MM"
+          },
+          "window_end": {
+            "type": "string",
+            "description": "YYYY-MM-DDTHH:MM"
+          },
+          "capability": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "quote_lease",
+      "effect": "read",
+      "requires_approval": false,
+      "rpc_callable": true,
+      "description": "Build a Lease quote from an RFQ against this operator's roster; the dispatcher picks a unit matching capability and zone. log:false is a comparison quote and must not be written to the board.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "rfq"
+        ],
+        "properties": {
+          "rfq": {
+            "type": "object"
+          },
+          "log": {
+            "type": "boolean",
+            "description": "false for comparison quotes; default true"
+          }
+        }
+      }
+    },
+    {
+      "name": "negotiate_lease",
+      "effect": "read",
+      "requires_approval": false,
+      "rpc_callable": true,
+      "description": "Non-binding counter-offer on an open quote. Max 3 rounds; never below the operator's discount floor.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "quote_id",
+          "counter_price"
+        ],
+        "properties": {
+          "quote_id": {
+            "type": "string"
+          },
+          "counter_price": {
+            "type": "number",
+            "minimum": 1
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "hold_lease",
+      "effect": "write",
+      "requires_approval": true,
+      "rpc_callable": true,
+      "description": "Move a quoted lease to Lease Held on the board.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "quote_id"
+        ],
+        "properties": {
+          "quote_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "confirm_lease",
+      "effect": "irreversible",
+      "requires_approval": true,
+      "rpc_callable": true,
+      "description": "Confirm the lease at the agreed total and move the unit to Leased. Cannot be undone; the total must match the quote within $0.50 and the envelope is re-checked.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "quote_id",
+          "total"
+        ],
+        "properties": {
+          "quote_id": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number",
+            "minimum": 1
+          },
+          "lessee_ref": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "release_lease",
+      "effect": "write",
+      "requires_approval": true,
+      "rpc_callable": true,
+      "description": "Return a held or leased unit to the board as Available.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "quote_id"
+        ],
+        "properties": {
+          "quote_id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "rpc": {
+    "transport": "window.postMessage",
+    "request": "OAW_RPC_REQUEST",
+    "response": "OAW_RPC_RESPONSE",
+    "event": "OAW_RPC_EVENT",
+    "methods": [
+      "ping",
+      "manifest",
+      "getState",
+      "run",
+      "callTool"
+    ],
+    "trusted_origins": [
+      "https://isgudtek.github.io"
+    ],
+    "consent": "Origins not listed in trusted_origins are asked for once. Every hold, lease and release still pauses for approval on this site."
+  },
+  "window_api": "window.OpenAgenticWeb",
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "llm": {
+    "providers": [
+      {
+        "id": "otari",
+        "label": "Mozilla Otari Gateway (BYOK)",
+        "base_url": "https://api.otari.ai/api/v1",
+        "eu_base_url": "https://eu.api.otari.ai/api/v1",
+        "model_format": "provider:model"
+      },
+      {
+        "id": "nano",
+        "label": "Gemini Nano (Chrome Prompt API)",
+        "fallback": "Gemini Nano (Local Sim), labeled simulated"
+      },
+      {
+        "id": "hybrid",
+        "label": "Hybrid Auto: Nano local, Otari cloud fallback"
+      },
+      {
+        "id": "demo",
+        "label": "Demo Mode (deterministic, no key)"
+      }
+    ],
+    "note": "Visitors choose the provider. Keys stay in the visitor's browser on this origin."
+  },
+  "peer_policy": {
+    "mode": "open",
+    "inbound": "postMessage RPC with origin checks",
+    "outbound": "none"
+  }
+}

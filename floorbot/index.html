@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FloorBot 3 — open agentic device</title>
+  <meta name="description" content="An open agentic device: FloorBot 3 leases its scrubbing window from the Atrium. Its steward builds lease quotes from RFQs inside a 1.2 m/s speed envelope, negotiates within a 12% floor and runs the lease board — in your browser.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://images.unsplash.com; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+  <link rel="alternate" type="application/json" href="agent-manifest.json" title="Agent manifest">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a0e12'/%3E%3Cpath d='M7 21h18M10 21v-5a6 6 0 0 1 12 0v5M13 16h6' stroke='%23a3e635' stroke-width='2.2' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='24' r='1.8' fill='%23a3e635'/%3E%3Ccircle cx='20' cy='24' r='1.8' fill='%23a3e635'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="shared/oaw-ui.css">
+  <link rel="stylesheet" href="shared/device-ui.css">
+  <link rel="stylesheet" href="device.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <h1 id="deviceName">FloorBot 3</h1>
+        <p id="deviceSub" class="sub">Autonomous scrubber · Atrium</p>
+      </div>
+    </div>
+    <div class="actions">
+      <span id="pill" class="oaw-pill" role="status" aria-live="polite">Loading…</span>
+      <button id="manifestBtn" class="oaw-btn" type="button">Manifest Inspector</button>
+      <button id="settingsBtn" class="oaw-btn" type="button">Model settings</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main class="main">
+      <section class="panel hero" aria-label="Device">
+        <div class="hero-head">
+          <div>
+            <p class="qkicker" id="heroZone">Atrium · zone</p>
+            <h2 id="heroName">FloorBot 3</h2>
+            <p class="hero-meta">
+              <span class="cap" id="heroCap">clean</span>
+              <span id="heroWhere">Autonomous scrubber · open agentic device</span>
+            </p>
+          </div>
+          <div class="hero-score"><strong id="heroRate">$18</strong><span>base rate / hour</span></div>
+        </div>
+        <div class="tele" id="heroTele" aria-label="Telemetry">
+          <span>status <b id="teleStatus">idle</b></span>
+          <span>last seen <b id="teleSeen">just now</b></span>
+          <span>lease state <b id="teleState">available</b></span>
+        </div>
+        <div class="telebars">
+          <div class="tbar">
+            <span class="tlabel">battery <b id="teleBatt">—</b></span>
+            <div class="batt" id="battWrap"><i id="battBar" style="width:0%"></i></div>
+          </div>
+          <div class="tbar">
+            <span class="tlabel">dust_bin <b id="teleDust">—</b></span>
+            <div class="dust" id="dustWrap"><i id="dustBar" style="width:0%"></i></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="Safety envelope">
+        <h2 class="ph">Safety envelope <span class="oaw-muted">envelope is law — pure code, no model bypass</span></h2>
+        <div class="env" id="envBox"></div>
+      </section>
+
+      <section class="panel" aria-label="Quote request">
+        <h2 class="ph">Request a lease quote</h2>
+        <form id="quoteForm" class="composer" autocomplete="off">
+          <label for="ask">Ask the steward</label>
+          <div class="oaw-row">
+            <input id="ask" type="text" maxlength="400" data-agent-check="input" placeholder="e.g. clean the atrium 2027-06-12 09:00 to 11:00, quiet, budget $50">
+          </div>
+          <div class="qgrid">
+            <label for="cap">Capability
+              <input id="cap" type="text" value="clean" readonly>
+            </label>
+            <label for="winStart">Window start
+              <input id="winStart" type="datetime-local" value="2027-06-12T09:00" required>
+            </label>
+            <label for="winEnd">Window end
+              <input id="winEnd" type="datetime-local" value="2027-06-12T11:00" required>
+            </label>
+          </div>
+          <div class="oaw-row">
+            <button id="runQuote" class="oaw-btn primary" type="submit" data-agent-check="send">Run quote</button>
+          </div>
+          <div id="examples" class="chips" aria-label="Examples"></div>
+        </form>
+        <div id="quote" class="quote" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" aria-label="Lease board">
+        <h2 class="ph">Lease board</h2>
+        <div class="board">
+          <div class="col" data-col="Incoming RFQ"><h3>Incoming RFQ <span class="count">0</span></h3><ul class="cards"></ul></div>
+          <div class="col" data-col="Lease Held"><h3>Lease Held <span class="count">0</span></h3><ul class="cards"></ul></div>
+          <div class="col" data-col="Leased"><h3>Leased <span class="count">0</span></h3><ul class="cards"></ul></div>
+        </div>
+        <p class="oaw-muted small">Holds, confirmations and releases pause for your approval — including requests from the Device Hub on other sites. Comparison quotes (log: false) are never written here.</p>
+      </section>
+    </main>
+
+    <aside id="stream" class="oaw-stream stream" aria-label="Agent Network Execution Stream"></aside>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

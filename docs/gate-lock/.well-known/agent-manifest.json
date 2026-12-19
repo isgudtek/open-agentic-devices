@@ -1,0 +1,242 @@
+{
+  "name": "Main Gate Lock (plug-in sample)",
+  "version": "1.0.0",
+  "description": "External plug-in sample for the open agentic device directory. Main Gate Lock follows the same contract as the first-party devices — manifest, three-agent network, the seven lease tools, RPC and board — but its roster and rates are NOT bundled: subscriber.json declares data_source {type: \"http\", base_url: \"./mock-api/\"} and the site fetches units.json and rates.json over HTTP through the pluggable DataSource seam. Any device with a public JSON endpoint can join the directory the same way.",
+  "profile": "worldwide-agentic-web-mvp-0.2",
+  "endpoint": "https://isgudtek.github.io/open-agentic-devices/gate-lock/",
+  "networks": [
+    {
+      "name": "gate_lease",
+      "description": "Quote, negotiate and lease the Main Gate Lock; the roster arrives over HTTP.",
+      "front_man": "steward",
+      "hocon": "gate_lease.network.json"
+    }
+  ],
+  "default_network": "gate_lease",
+  "capabilities": [
+    "device.lease",
+    "lock",
+    "device.availability",
+    "device.lease.booking"
+  ],
+  "agents": [
+    {
+      "name": "steward",
+      "role": "Lease RFQ or free-text request -> Lease quote from the HTTP-fetched roster (front agent)"
+    },
+    {
+      "name": "rate_manager",
+      "role": "Counter-offers inside the 15% discount floor, max 3 rounds"
+    },
+    {
+      "name": "reservations",
+      "role": "Rule-based board operator: Lease Held and Leased columns"
+    }
+  ],
+  "tools": [
+    {
+      "name": "get_device_state",
+      "effect": "read",
+      "requires_approval": false,
+      "rpc_callable": true,
+      "description": "Profile, units, rates, envelope and telemetry — the grounded device state agents must quote from.",
+      "input_schema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    {
+      "name": "search_availability",
+      "effect": "read",
+      "requires_approval": false,
+      "rpc_callable": true,
+      "description": "Units free for a lease window, priced at list rate.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "window_start",
+          "window_end"
+        ],
+        "properties": {
+          "window_start": {
+            "type": "string",
+            "description": "YYYY-MM-DDTHH:MM"
+          },
+          "window_end": {
+            "type": "string",
+            "description": "YYYY-MM-DDTHH:MM"
+          },
+          "capability": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "quote_lease",
+      "effect": "read",
+      "requires_approval": false,
+      "rpc_callable": true,
+      "description": "Price an RFQ as a Lease quote, clamped into the unit envelope. log:false is a comparison quote and never writes the board; log true (default) logs the RFQ as Incoming RFQ.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "rfq"
+        ],
+        "properties": {
+          "rfq": {
+            "type": "object",
+            "description": "capability, zone, window_start, window_end, duration_hours, qty, max_budget, prefs"
+          },
+          "log": {
+            "type": "boolean",
+            "description": "false = comparison quote, no board write"
+          },
+          "caller_agent": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "negotiate_lease",
+      "effect": "read",
+      "requires_approval": false,
+      "rpc_callable": true,
+      "description": "Non-binding counter-offer on an open quote. Never below the 15% floor; max 3 rounds.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "quote_id",
+          "counter_price"
+        ],
+        "properties": {
+          "quote_id": {
+            "type": "string"
+          },
+          "counter_price": {
+            "type": "number",
+            "minimum": 1
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "hold_lease",
+      "effect": "write",
+      "requires_approval": true,
+      "rpc_callable": true,
+      "description": "Move an open quote to Lease Held on the board. Pauses for approval.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "quote_id"
+        ],
+        "properties": {
+          "quote_id": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "confirm_lease",
+      "effect": "irreversible",
+      "requires_approval": true,
+      "rpc_callable": true,
+      "description": "Confirm a lease at the agreed total (must match within $0.50), re-check the envelope and move it to Leased. Irreversible; pauses for approval.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "quote_id",
+          "total"
+        ],
+        "properties": {
+          "quote_id": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number",
+            "description": "Agreed total, taxes included"
+          },
+          "lessee_ref": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "release_lease",
+      "effect": "write",
+      "requires_approval": true,
+      "rpc_callable": true,
+      "description": "Release a held or leased lock window back to Available. Pauses for approval.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "quote_id"
+        ],
+        "properties": {
+          "quote_id": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ],
+  "rpc": {
+    "transport": "window.postMessage",
+    "request": "OAW_RPC_REQUEST",
+    "response": "OAW_RPC_RESPONSE",
+    "event": "OAW_RPC_EVENT",
+    "methods": [
+      "ping",
+      "manifest",
+      "getState",
+      "run",
+      "callTool"
+    ],
+    "trusted_origins": [
+      "https://isgudtek.github.io"
+    ],
+    "consent": "Origins not listed in trusted_origins are asked once per session. Every write still pauses for approval on this site."
+  },
+  "window_api": "window.OpenAgenticWeb",
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "llm": {
+    "providers": [
+      {
+        "id": "otari",
+        "label": "Mozilla Otari Gateway (BYOK)",
+        "base_url": "https://api.otari.ai/api/v1",
+        "eu_base_url": "https://eu.api.otari.ai/api/v1",
+        "model_format": "provider:model"
+      },
+      {
+        "id": "nano",
+        "label": "Gemini Nano (Chrome Prompt API)",
+        "fallback": "Gemini Nano (Local Sim), labeled simulated"
+      },
+      {
+        "id": "hybrid",
+        "label": "Hybrid Auto: Nano local, Otari cloud fallback"
+      },
+      {
+        "id": "demo",
+        "label": "Demo Mode (deterministic, no key)"
+      }
+    ],
+    "note": "Visitors choose the provider. Keys stay in the visitor's browser on this origin."
+  },
+  "peer_policy": {
+    "mode": "open",
+    "outbound": "none — this device only answers inbound postMessage RPC",
+    "inbound": "postMessage RPC with origin checks; quote_lease/negotiate_lease are reads, hold_lease, confirm_lease and release_lease pause for approval"
+  }
+}

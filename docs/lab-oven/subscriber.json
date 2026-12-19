@@ -1,0 +1,18 @@
+{
+  "id": "lab-oven",
+  "id_prefix": "OV",
+  "name": "Lab Oven A",
+  "kind": "device",
+  "tagline": "Precision bench oven · Lab 2",
+  "capability": "heat",
+  "zone": "Lab 2",
+  "base_rate": 12,
+  "currency": "USD",
+  "max_discount": 0.1,
+  "envelope": { "max_temp_c": 250, "geofence": "Lab 2", "interlock": "door_closed" },
+  "telemetry_default": { "status": "idle", "battery": 0.98 },
+  "data_source": { "type": "static", "path": "./data/" },
+  "settings_key": "ov.oaw.settings.v1",
+  "board_key": "devices.ov.board.v1",
+  "theme": { "primary": "#a3e635", "accent": "#d9f99d", "bg": "#0a0e12" }
+}

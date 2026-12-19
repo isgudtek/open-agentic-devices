@@ -1,0 +1,7 @@
+{
+  "currency": "USD",
+  "taxes_pct": 0.08,
+  "peaks": [
+    { "from": "08:00", "to": "18:00", "mult": 1.25 }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "open-agentic-devices",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A pluggable directory of independent agentic device sites: one lease hub, two first-party devices, one service-provider operator controlling multiple units, and one external HTTP-backed sample — discover, quote, approve and lease devices in the visitor's browser. Zero backend, zero dependencies.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node dev-server.js",
+    "verify": "node scripts/verify.mjs",
+    "build": "node scripts/build-sites.mjs",
+    "build:pages": "node scripts/build-sites.mjs --base https://isgudtek.github.io/open-agentic-devices/ --out docs",
+    "verify:pages": "node scripts/verify.mjs https://isgudtek.github.io/open-agentic-devices/device-hub/ https://isgudtek.github.io/open-agentic-devices/lab-oven/ https://isgudtek.github.io/open-agentic-devices/floorbot/ https://isgudtek.github.io/open-agentic-devices/northwing-ops/ https://isgudtek.github.io/open-agentic-devices/gate-lock/"
+  }
+}
