@@ -2,7 +2,7 @@
  * device-logic.js: pure policy and parsing for agentic device sites.
  * No DOM, no fetch — unit-testable in Node. The model proposes; these functions decide.
  */
-import { quoteLease, floorTotal, hoursBetween, isWindowFree, clampEnvelope, parseWindow } from "./device-data.js?v=7e890df1a3";
+import { quoteLease, floorTotal, hoursBetween, isWindowFree, clampEnvelope, parseWindow } from "./device-data.js?v=3479cabaa5";
 
 export const MAX_ROUNDS = 3;
 export const CAPABILITIES = ["heat", "move", "clean", "patrol", "lock", "sense", "charge", "dispense", "lift"];

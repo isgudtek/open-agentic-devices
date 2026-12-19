@@ -2,9 +2,9 @@
  * OpenAgentic Device Directory (lease hub) — flagship UX screen.
  * intake_agent -> discovery_agent -> planner_agent, driving device/operator sites over postMessage RPC.
  */
-import { AgentRuntime, RpcClient, serveRpc, exposeGlobal, fetchJson, validateManifest, OawError, uid } from "./shared/oaw-core.js?v=7e890df1a3";
-import { h, $, money, createStream, createApproval, createConsent, createSettings, createStatusPill, createInspector } from "./shared/oaw-ui.js?v=7e890df1a3";
-import * as H from "./shared/device-logic.js?v=7e890df1a3";
+import { AgentRuntime, RpcClient, serveRpc, exposeGlobal, fetchJson, validateManifest, OawError, uid } from "./shared/oaw-core.js?v=3479cabaa5";
+import { h, $, money, createStream, createApproval, createConsent, createSettings, createStatusPill, createInspector } from "./shared/oaw-ui.js?v=3479cabaa5";
+import * as H from "./shared/device-logic.js?v=3479cabaa5";
 
 const BUILD = document.querySelector('meta[name="oaw-build"]')?.content || "dev";
 const manifest = await (await fetch("./agent-manifest.json", { cache: "no-store" })).json();
@@ -515,12 +515,13 @@ async function act(fn) {
 
 /** Close the deal: hub confirm (write + approval) then set a clear terminal state. */
 async function confirmLease() {
-  if (!deal?.choice || !deal?.quote) return;
+  if (!deal?.choice || !deal?.quote || busy) return;
   const q = deal.quote;
+  setSearchBusy(true, "Approving lease (two confirmations)…");
   const r = await act(() => runtime.callTool("confirm_lease", {
     device_url: deal.choice, quote_id: q.quote_id, total: q.total, max_budget: deal.rfq?.max_budget,
   }));
-  if (!r) return; // declined or failed — act already streamed it
+  if (!r) { setSearchBusy(false, "Confirmation cancelled or failed — see Agent log."); return; }
   const payload = r.status === "succeeded" ? r.result : r;
   const leaseId = payload?.lease_id || q.quote_id;
   const device = payload?.device || q.device || shortName(deal.choice);
@@ -535,6 +536,22 @@ async function confirmLease() {
   runtime.emit({ type: "run_end", ok: true, summary: deal.result.text });
   drawSteps();
   drawDeal();
+  setSearchBusy(false, "Lease confirmed ✓");
+}
+
+function setSearchBusy(on, msg) {
+  const btn = $("#runBtn");
+  if (btn) {
+    btn.classList.toggle("is-loading", !!on);
+    btn.disabled = !!on;
+    btn.setAttribute("aria-busy", on ? "true" : "false");
+  }
+  const st = $("#searchStatus");
+  if (st) {
+    if (on) st.innerHTML = `<span class="spin" aria-hidden="true"></span>${msg || "Working…"}`;
+    else if (msg) st.textContent = msg;
+    else st.textContent = "";
+  }
 }
 
 /* ------------------------------------------------------------- run search */
@@ -545,6 +562,7 @@ async function runSearch(prompt) {
   runtime.emit({ type: "run_start", prompt });
   drawDeal();
   drawSteps();
+  setSearchBusy(true, "Parsing request…");
   const ok = (r, label) => {
     if (!r) throw new OawError("EMPTY", `${label} returned nothing.`);
     // Unwrap runtime.callTool envelope {status, requestId, result} like the hotel hub.
@@ -581,6 +599,7 @@ async function runSearch(prompt) {
     step("Intake", "done");
     step("Discovery", "active");
 
+    setSearchBusy(true, "Discovering subscribers…");
     const found = ok(await runtime.callTool("discover_devices", {}), "Discovery").devices;
     const eligible = found.filter((d) => d.ok);
     if (!eligible.length) throw new OawError("NO_PEERS", "No reachable subscriber publishes device.lease.");
@@ -595,6 +614,7 @@ async function runSearch(prompt) {
     step("Quotes", "active");
     runtime.emit({ type: "handoff", from: "discovery_agent", to: "planner_agent" });
 
+    setSearchBusy(true, "Requesting quotes…");
     deal.quotes = shortlist.map((url) => {
       const d = discovered.get(trimUrl(url));
       return { url: trimUrl(url), name: d?.name || shortName(url), short: shortName(url), quote: null, error: null, pending: true };
@@ -688,11 +708,17 @@ $("#examples").replaceChildren(...EXAMPLES.map((t) => h("button", {
   onclick: () => { $("#request").value = t; $("#request").focus(); },
 })));
 
-$("#composer").addEventListener("submit", (e) => {
+$("#composer").addEventListener("submit", async (e) => {
   e.preventDefault();
   const prompt = $("#request").value.trim();
-  if (!prompt) return;
-  runSearch(prompt).catch(() => { /* already streamed */ });
+  if (!prompt || busy) return;
+  setSearchBusy(true, "Discovering subscribers…");
+  try {
+    await runSearch(prompt);
+    setSearchBusy(false, "Done — review quotes below, then Approve to lease.");
+  } catch {
+    setSearchBusy(false, "Something went wrong — see the Agent log.");
+  }
 });
 
 $("#addDevice").addEventListener("submit", async (e) => {

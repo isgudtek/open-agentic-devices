@@ -1,7 +1,7 @@
-import { AgentRuntime, serveRpc, exposeGlobal, OawError, uid } from "./shared/oaw-core.js?v=7e890df1a3";
-import { h, $, money, createStream, createApproval, createConsent, createSettings, createStatusPill, createInspector } from "./shared/oaw-ui.js?v=7e890df1a3";
-import { createDataSource } from "./shared/device-data.js?v=7e890df1a3";
-import * as L from "./shared/device-logic.js?v=7e890df1a3";
+import { AgentRuntime, serveRpc, exposeGlobal, OawError, uid } from "./shared/oaw-core.js?v=3479cabaa5";
+import { h, $, money, createStream, createApproval, createConsent, createSettings, createStatusPill, createInspector } from "./shared/oaw-ui.js?v=3479cabaa5";
+import { createDataSource } from "./shared/device-data.js?v=3479cabaa5";
+import * as L from "./shared/device-logic.js?v=3479cabaa5";
 
 const embedded = window.parent !== window || new URLSearchParams(location.search).has("embedded");
 document.body.classList.toggle("embedded", embedded);

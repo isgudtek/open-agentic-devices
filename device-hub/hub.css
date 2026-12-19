@@ -237,3 +237,26 @@ body.log-open .layout { padding-bottom: calc(min(46vh, 420px) + 24px); }
   .topbar { flex-wrap: wrap; gap: 10px; }
   .actions { width: 100%; justify-content: flex-start; }
 }
+
+
+/* Find devices: visible loading state */
+#runBtn { min-width: 160px; justify-content: center; transition: opacity .15s; }
+#runBtn.is-loading { opacity: .85; pointer-events: none; }
+#runBtn .spin {
+  display: inline-block; width: 14px; height: 14px;
+  border: 2px solid currentColor; border-right-color: transparent;
+  border-radius: 50%; animation: dev-spin .7s linear infinite;
+  margin-right: 8px; vertical-align: -2px;
+}
+#runBtn.is-loading .spin { display: inline-block; }
+#runBtn:not(.is-loading) .spin { display: none; }
+@keyframes dev-spin { to { transform: rotate(360deg); } }
+.search-status {
+  margin-top: 10px; font-size: 13.5px; color: var(--dev-lime);
+  min-height: 1.3em; display: flex; align-items: center; gap: 8px;
+}
+.search-status .spin {
+  display: inline-block; width: 13px; height: 13px;
+  border: 2px solid currentColor; border-right-color: transparent;
+  border-radius: 50%; animation: dev-spin .7s linear infinite;
+}

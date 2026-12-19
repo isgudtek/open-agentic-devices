@@ -14,4 +14,4 @@ export {
   hoursBetween,
   MAX_ROUNDS,
   CAPABILITIES,
-} from "./shared/device-logic.js?v=7e890df1a3";
+} from "./shared/device-logic.js?v=3479cabaa5";
